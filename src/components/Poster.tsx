@@ -85,10 +85,11 @@ export function TestPoster({ test, sizes, className, priority }: {
  * 홈 배너 한 장 (Figma 01 홈 / 오늘의 테스트). 배너 전체가 링크이고 "시작하기"는 모양만 버튼.
  * 이미지 위에 왼쪽부터 진한 그림자를 깔아 제목을 읽기 쉽게 한다.
  */
-export function HeroSlide({ test, priority, imageClassName }: {
+export function HeroSlide({ test, priority, imageClassName, leftShade }: {
   test: TestSummary;
   priority?: boolean;
   imageClassName?: string;
+  leftShade?: string;
 }) {
   const genre = genreLine(test);
   return (
@@ -103,10 +104,10 @@ export function HeroSlide({ test, priority, imageClassName }: {
           {test.emoji ?? "✨"}
         </span>
       )}
-      <span aria-hidden className={cx(
+      <span aria-hidden style={{ "--hero-left-shade": leftShade } as CSSProperties} className={cx(
         "absolute inset-0",
-        "bg-[linear-gradient(90deg,color-mix(in_srgb,var(--shade)_92%,transparent),color-mix(in_srgb,var(--shade)_65%,transparent)_50%,color-mix(in_srgb,var(--shade)_10%,transparent)_85%),linear-gradient(color-mix(in_srgb,var(--shade)_25%,transparent),color-mix(in_srgb,var(--shade)_25%,transparent))]",
-        "md:bg-[linear-gradient(180deg,transparent_55%,color-mix(in_srgb,var(--shade)_50%,transparent)),linear-gradient(90deg,color-mix(in_srgb,var(--shade)_92%,transparent),color-mix(in_srgb,var(--shade)_70%,transparent)_40%,transparent_70%),linear-gradient(color-mix(in_srgb,var(--shade)_25%,transparent),color-mix(in_srgb,var(--shade)_25%,transparent))]",
+        "bg-[linear-gradient(90deg,color-mix(in_srgb,var(--hero-left-shade,var(--shade))_92%,transparent),color-mix(in_srgb,var(--hero-left-shade,var(--shade))_65%,transparent)_50%,color-mix(in_srgb,var(--shade)_10%,transparent)_85%),linear-gradient(color-mix(in_srgb,var(--shade)_25%,transparent),color-mix(in_srgb,var(--shade)_25%,transparent))]",
+        "md:bg-[linear-gradient(180deg,transparent_55%,color-mix(in_srgb,var(--shade)_50%,transparent)),linear-gradient(90deg,color-mix(in_srgb,var(--hero-left-shade,var(--shade))_92%,transparent),color-mix(in_srgb,var(--hero-left-shade,var(--shade))_70%,transparent)_40%,transparent_70%),linear-gradient(color-mix(in_srgb,var(--shade)_25%,transparent),color-mix(in_srgb,var(--shade)_25%,transparent))]",
       )} />
       <span className="absolute inset-y-0 left-5 flex max-w-[60%] flex-col justify-center gap-1 text-white md:left-16 md:max-w-[640px] md:gap-2">
         <span className="hero-title line-clamp-2 whitespace-pre-line" style={titleFontStyle(test.titleFont)}>

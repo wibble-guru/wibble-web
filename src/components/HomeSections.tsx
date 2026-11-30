@@ -5,9 +5,17 @@ import { cx } from "@/lib/format";
 import { HeroSlide, TestPoster } from "./Poster";
 import { SlideRail } from "./SlideRail";
 
-const HOME_ARTWORK = new Map([
+const HOME_ARTWORK = new Map<string, {
+  shadeColor: string;
+  bannerImageClassName: string;
+  bannerLeftShade?: string;
+}>([
   ["12-minute-confession", { shadeColor: "#251710", bannerImageClassName: "object-[70%_center] md:object-top" }],
-  ["midnight-store", { shadeColor: "#0b1b1e", bannerImageClassName: "object-[82%_center] md:object-[center_30%]" }],
+  ["midnight-store", {
+    shadeColor: "#0b1b1e",
+    bannerImageClassName: "object-[82%_center] md:object-[center_30%]",
+    bannerLeftShade: "rgb(30 46 50 / 55%)",
+  }],
 ]);
 
 function withHomeArtwork(test: TestSummary, format: "banner" | "poster"): TestSummary {
@@ -32,10 +40,11 @@ export async function Hero() {
       listClassName="scrollbar-none flex snap-x snap-mandatory overflow-x-auto">
       {featured.map((t, i) => {
         const bannerTest = withHomeArtwork(t, "banner");
-        const imageClassName = t.thumbnailUrl ? undefined : HOME_ARTWORK.get(t.slug)?.bannerImageClassName;
+        const artwork = t.thumbnailUrl ? undefined : HOME_ARTWORK.get(t.slug);
         return (
           <li key={t.slug} className="h-[196px] w-full shrink-0 snap-start md:h-[340px]">
-            <HeroSlide test={bannerTest} priority={i === 0} imageClassName={imageClassName} />
+            <HeroSlide test={bannerTest} priority={i === 0}
+              imageClassName={artwork?.bannerImageClassName} leftShade={artwork?.bannerLeftShade} />
           </li>
         );
       })}
