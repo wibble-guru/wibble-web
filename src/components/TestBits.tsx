@@ -20,13 +20,31 @@ export const isHorror = (t: Pick<TestSummary, "theme">) => t.theme === "horror";
 /* ---------- 배지 ---------- */
 
 export function NewBadge() {
-  return <span className="inline-flex items-center rounded-sm bg-primary px-[7px] py-[3px] text-caption/[1.35] font-bold text-white">NEW</span>;
+  return <span className="inline-flex shrink-0 items-center rounded-sm bg-primary px-[7px] py-[3px] text-caption/[1.35] font-bold text-white">NEW</span>;
 }
 
 export function HorrorBadge({ compact }: { compact?: boolean }) {
   return (
     <span className={cx("inline-flex shrink-0 items-center gap-1 rounded-sm bg-night-800 font-bold text-white", compact ? "h-5 px-1.5 text-micro font-bold" : "px-[7px] py-[3px] text-caption/[1.35] font-bold")}>
       {!compact && <span aria-hidden>👻</span>}공포
+    </span>
+  );
+}
+
+export function TestBadges({ test }: { test: TestSummary }) {
+  const horror = isHorror(test);
+  const category = test.genres[0];
+  if (!test.isNew && !horror && !category) return null;
+
+  return (
+    <span className="absolute inset-x-2.5 top-2.5 flex gap-1">
+      {test.isNew && <NewBadge />}
+      {horror ? <HorrorBadge /> : category && (
+        <span className="inline-flex min-w-0 items-center gap-1 rounded-sm bg-night-800 px-[7px] py-[3px] text-caption/[1.35] font-bold text-white">
+          {test.categories[0] === "mystery" && <span aria-hidden>🔍</span>}
+          <span className="truncate">{category}</span>
+        </span>
+      )}
     </span>
   );
 }
@@ -83,12 +101,7 @@ export function TestThumb({ test, emojiSize, className, sizes = "200px", badges 
           <span aria-hidden className={cx("gloss", horror && "bg-white/12")} />
         </>
       )}
-      {badges && (test.isNew || horror) && (
-        <span className="absolute left-2.5 top-2.5 flex gap-1">
-          {test.isNew && <NewBadge />}
-          {horror && <HorrorBadge />}
-        </span>
-      )}
+      {badges && <TestBadges test={test} />}
     </div>
   );
 }

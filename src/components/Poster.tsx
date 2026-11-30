@@ -5,7 +5,7 @@ import type { TestSummary, ThumbnailColor } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { testPath } from "@/lib/site";
 import { titleFontStyle } from "@/lib/title-fonts";
-import { HorrorBadge, NewBadge, THUMB_BG, isHorror } from "./TestBits";
+import { TestBadges, THUMB_BG, isHorror } from "./TestBits";
 
 /** 썸네일 색마다 같은 계열의 진한 그림자 색 (흰 글씨 5:1 이상) */
 const SHADE: Record<ThumbnailColor, string> = {
@@ -71,12 +71,7 @@ export function TestPoster({ test, sizes, className, priority }: {
         </span>
         {genre && <span className="text-label-s text-white/80">{genre}</span>}
       </span>
-      {(test.isNew || horror) && (
-        <span className="absolute left-2.5 top-2.5 flex gap-1">
-          {test.isNew && <NewBadge />}
-          {horror && <HorrorBadge />}
-        </span>
-      )}
+      <TestBadges test={test} />
     </Link>
   );
 }

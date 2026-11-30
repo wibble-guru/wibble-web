@@ -25,6 +25,7 @@ const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 /** 폼 값 → 미리보기용 TestSummary */
 function previewOf(form: FormData, categories: AdminCategory[]): TestSummary & { gameUrl: string } {
   const picked = form.getAll("categorySlugs").map(String);
+  const selectedCategories = categories.filter((c) => picked.includes(c.slug));
   const color = str(form, "thumbnailColor") as ThumbnailColor | "";
   const font = str(form, "titleFont") as TitleFont | "";
   const shade = str(form, "shadeColor");
@@ -38,10 +39,10 @@ function previewOf(form: FormData, categories: AdminCategory[]): TestSummary & {
     theme: picked.includes("horror") ? "horror" : "default",
     playCount: 0,
     isNew: false,
-    categories: picked,
+    categories: selectedCategories.map((c) => c.slug),
     posterTitle: String(form.get("posterTitle") ?? "").replace(/\r\n/g, "\n").trim() || null,
     titleFont: font || null,
-    genres: categories.filter((c) => picked.includes(c.slug)).map((c) => c.name),
+    genres: selectedCategories.map((c) => c.name),
     shadeColor: /^#[0-9a-fA-F]{6}$/.test(shade) ? shade : null,
     gameUrl: str(form, "gameUrl"),
   };
