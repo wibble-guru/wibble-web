@@ -5,6 +5,22 @@ import { cx } from "@/lib/format";
 import { HeroSlide, TestPoster } from "./Poster";
 import { SlideRail } from "./SlideRail";
 
+const HOME_ARTWORK = new Map([
+  ["12-minute-confession", { shadeColor: "#251710", bannerImageClassName: "object-[70%_center] md:object-top" }],
+  ["midnight-store", { shadeColor: "#0b1b1e", bannerImageClassName: "object-[82%_center] md:object-[center_30%]" }],
+]);
+
+function withHomeArtwork(test: TestSummary, format: "banner" | "poster"): TestSummary {
+  const artwork = HOME_ARTWORK.get(test.slug);
+  if (!artwork || test.thumbnailUrl) return test;
+
+  return {
+    ...test,
+    thumbnailUrl: `/artwork/${test.slug}/${format}.webp`,
+    shadeColor: test.shadeColor ?? artwork.shadeColor,
+  };
+}
+
 /* ---------- 오늘의 테스트: 배너 슬라이드 (featured) ---------- */
 
 export async function Hero() {
@@ -14,11 +30,15 @@ export async function Hero() {
     <SlideRail label="오늘의 테스트" arrows="hover" counter
       className="overflow-hidden rounded-xl md:rounded-2xl"
       listClassName="scrollbar-none flex snap-x snap-mandatory overflow-x-auto">
-      {featured.map((t, i) => (
-        <li key={t.slug} className="h-[196px] w-full shrink-0 snap-start md:h-[340px]">
-          <HeroSlide test={t} priority={i === 0} />
-        </li>
-      ))}
+      {featured.map((t, i) => {
+        const bannerTest = withHomeArtwork(t, "banner");
+        const imageClassName = t.thumbnailUrl ? undefined : HOME_ARTWORK.get(t.slug)?.bannerImageClassName;
+        return (
+          <li key={t.slug} className="h-[196px] w-full shrink-0 snap-start md:h-[340px]">
+            <HeroSlide test={bannerTest} priority={i === 0} imageClassName={imageClassName} />
+          </li>
+        );
+      })}
     </SlideRail>
   );
 }
@@ -33,7 +53,7 @@ export async function WeeklyTop() {
       listClassName="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-5 md:gap-3 md:overflow-visible md:px-0">
       {tests.map((t, i) => (
         <li key={t.slug} className={cx("w-40 shrink-0 snap-start md:w-auto", i >= 5 && "md:hidden")}>
-          <TestPoster test={t} className="h-[280px] md:h-[330px]" sizes="(min-width: 768px) 240px, 160px" />
+          <TestPoster test={withHomeArtwork(t, "poster")} className="h-[280px] md:h-[330px]" sizes="(min-width: 768px) 240px, 160px" />
         </li>
       ))}
     </SlideRail>
@@ -49,7 +69,7 @@ export async function AllTimeTop() {
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
       {tests.map((t, i) => (
         <li key={t.slug} className={cx(i >= 6 && "hidden md:block")}>
-          <TestPoster test={t} className="h-[300px] md:h-[330px]" sizes="(min-width: 768px) 288px, 50vw" />
+          <TestPoster test={withHomeArtwork(t, "poster")} className="h-[300px] md:h-[330px]" sizes="(min-width: 768px) 288px, 50vw" />
         </li>
       ))}
     </ul>
