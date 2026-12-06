@@ -18,13 +18,14 @@ const HOME_ARTWORK = new Map<string, {
   }],
 ]);
 
-function withHomeArtwork(test: TestSummary, format: "banner" | "poster"): TestSummary {
+/** 서버 썸네일이 없을 때 홈 배너에만 쓰는 로컬 그림. 포스터 카드는 어디서나 서버 썸네일만 쓴다. */
+function withBannerArtwork(test: TestSummary): TestSummary {
   const artwork = HOME_ARTWORK.get(test.slug);
   if (!artwork || test.thumbnailUrl) return test;
 
   return {
     ...test,
-    thumbnailUrl: `/artwork/${test.slug}/${format}.webp`,
+    thumbnailUrl: `/artwork/${test.slug}/banner.webp`,
     shadeColor: test.shadeColor ?? artwork.shadeColor,
   };
 }
@@ -39,7 +40,7 @@ export async function Hero() {
       className="overflow-hidden rounded-xl md:rounded-2xl"
       listClassName="scrollbar-none flex snap-x snap-mandatory overflow-x-auto">
       {featured.map((t, i) => {
-        const bannerTest = withHomeArtwork(t, "banner");
+        const bannerTest = withBannerArtwork(t);
         const artwork = t.thumbnailUrl ? undefined : HOME_ARTWORK.get(t.slug);
         return (
           <li key={t.slug} className="h-[196px] w-full shrink-0 snap-start md:h-[340px]">
@@ -62,7 +63,7 @@ export async function WeeklyTop() {
       listClassName="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-5 md:gap-3 md:overflow-visible md:px-0">
       {tests.map((t, i) => (
         <li key={t.slug} className={cx("w-40 shrink-0 snap-start md:w-auto", i >= 5 && "md:hidden")}>
-          <TestPoster test={withHomeArtwork(t, "poster")} className="h-[280px] md:h-[330px]" sizes="(min-width: 768px) 240px, 160px" />
+          <TestPoster test={t} className="h-[280px] md:h-[330px]" sizes="(min-width: 768px) 240px, 160px" />
         </li>
       ))}
     </SlideRail>
@@ -78,7 +79,7 @@ export async function AllTimeTop() {
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
       {tests.map((t, i) => (
         <li key={t.slug} className={cx(i >= 6 && "hidden md:block")}>
-          <TestPoster test={withHomeArtwork(t, "poster")} className="h-[300px] md:h-[330px]" sizes="(min-width: 768px) 288px, 50vw" />
+          <TestPoster test={t} className="h-[300px] md:h-[330px]" sizes="(min-width: 768px) 288px, 50vw" />
         </li>
       ))}
     </ul>
