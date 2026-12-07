@@ -1,12 +1,11 @@
 import Image from "next/image";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { TestSummary, ThumbnailColor } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
-import { testPath } from "@/lib/site";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { titleFontStyle } from "@/lib/title-fonts";
 import { TestBadges, THUMB_BG, isHorror } from "./TestBits";
+import { TestLink } from "./TestLink";
 
 /** 썸네일 색마다 같은 계열의 진한 그림자 색 (흰 글씨 5:1 이상) */
 const SHADE: Record<ThumbnailColor, string> = {
@@ -44,7 +43,7 @@ export function TestPoster({ test, sizes, className, priority, preview }: {
   const horror = isHorror(test);
   const genre = genreLine(test);
   return (
-    <Link href={testPath(test.slug)} style={shadeStyle(test)}
+    <TestLink slug={test.slug} style={shadeStyle(test)}
       className={cx(
         "@container group relative block overflow-hidden rounded-xl outline-offset-4 transition-transform active:scale-[0.98]",
         test.thumbnailUrl ? "bg-night-900" : horror ? "bg-night-900" : THUMB_BG[test.thumbnailColor ?? "sky"],
@@ -74,7 +73,7 @@ export function TestPoster({ test, sizes, className, priority, preview }: {
         {genre && <span className="text-label-s text-white/80">{genre}</span>}
       </span>
       <TestBadges test={test} />
-    </Link>
+    </TestLink>
   );
 }
 
@@ -91,7 +90,7 @@ export function HeroSlide({ test, priority, unoptimized, imageClassName, leftSha
 }) {
   const genre = genreLine(test);
   return (
-    <Link href={testPath(test.slug)} style={shadeStyle(test)}
+    <TestLink slug={test.slug} prefetchOn="visible" style={shadeStyle(test)}
       className={cx("relative block size-full overflow-hidden outline-offset-[-4px]",
         test.thumbnailUrl || isHorror(test) ? "bg-night-900" : THUMB_BG[test.thumbnailColor ?? "sky"])}>
       {test.thumbnailUrl ? (
@@ -116,6 +115,6 @@ export function HeroSlide({ test, priority, unoptimized, imageClassName, leftSha
       <span className="absolute bottom-4 right-4 inline-flex h-10 items-center rounded-lg bg-white px-5 text-subtitle-s text-brand-600 md:bottom-8 md:right-8 md:h-auto md:px-8 md:py-3 md:text-subtitle">
         시작하기
       </span>
-    </Link>
+    </TestLink>
   );
 }
