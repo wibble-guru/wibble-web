@@ -11,14 +11,14 @@ type Props = {
   url: string;
   title: string;
   description: string;
-  /** 공유 카드·스토리용 이미지 절대 URL (권장 1200×630) */
-  imageUrl: string;
+  /** 공유용 이미지 절대 URL과 알려진 원본 크기 */
+  image: { url: string; width?: number; height?: number };
   ctaLabel?: string;
   align?: "center" | "start";
 };
 
 /** 카카오톡 · 인스타 스토리 · 링크 복사 */
-export function ShareButtons({ url, title, description, imageUrl, ctaLabel = "나도 테스트하기", align = "center" }: Props) {
+export function ShareButtons({ url, title, description, image, ctaLabel = "나도 테스트하기", align = "center" }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -44,9 +44,10 @@ export function ShareButtons({ url, title, description, imageUrl, ctaLabel = "�
       return;
     }
     const link = { mobileWebUrl: url, webUrl: url };
+    const dimensions = image.width && image.height ? { imageWidth: image.width, imageHeight: image.height } : {};
     kakao.Share.sendDefault({
       objectType: "feed",
-      content: { title, description, imageUrl, imageWidth: 1200, imageHeight: 630, link },
+      content: { title, description, imageUrl: image.url, ...dimensions, link },
       buttons: [{ title: ctaLabel, link }],
     });
   }
@@ -55,10 +56,12 @@ export function ShareButtons({ url, title, description, imageUrl, ctaLabel = "�
   async function shareInstagramStory() {
     const copied = await copyLink();
     try {
-      const response = await fetch(imageUrl);
+      const response = await fetch(image.url);
       if (!response.ok) throw new Error(String(response.status));
       const blob = await response.blob();
-      const file = new File([blob], "wibble.png", { type: blob.type || "image/png" });
+      const type = blob.type || "image/png";
+      const extension = type === "image/webp" ? "webp" : type === "image/jpeg" ? "jpg" : "png";
+      const file = new File([blob], `wibble.${extension}`, { type });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
         if (copied) flash("링크를 복사했어요. 스토리의 링크 스티커에 붙여넣어 주세요!");

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
 import type { TestSummary } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
+import { isArtworkPath } from "@/lib/test-artwork";
 import { HeroSlide, TestPoster } from "./Poster";
 import { SlideRail } from "./SlideRail";
 
@@ -18,15 +19,16 @@ const HOME_ARTWORK = new Map<string, {
   }],
 ]);
 
-/** 서버 썸네일이 없을 때 홈 배너에만 쓰는 로컬 그림. 포스터 카드는 어디서나 서버 썸네일만 쓴다. */
-function withBannerArtwork(test: TestSummary): TestSummary {
-  const artwork = HOME_ARTWORK.get(test.slug);
-  if (!artwork || test.thumbnailUrl) return test;
+function bannerFor(test: TestSummary) {
+  const localArtwork = HOME_ARTWORK.get(test.slug);
+  const useLocal = localArtwork && (!test.thumbnailUrl || isArtworkPath(test.thumbnailUrl));
+  const artwork = test.bannerImageUrl || useLocal ? localArtwork : undefined;
+  const imageUrl = test.bannerImageUrl ?? (useLocal ? `/artwork/${test.slug}/banner.webp` : test.thumbnailUrl);
 
   return {
-    ...test,
-    thumbnailUrl: `/artwork/${test.slug}/banner.webp`,
-    shadeColor: test.shadeColor ?? artwork.shadeColor,
+    test: { ...test, thumbnailUrl: imageUrl, shadeColor: test.shadeColor ?? artwork?.shadeColor },
+    imageClassName: artwork?.bannerImageClassName,
+    leftShade: artwork?.bannerLeftShade,
   };
 }
 
@@ -40,12 +42,9 @@ export async function Hero() {
       className="overflow-hidden rounded-xl md:rounded-2xl"
       listClassName="scrollbar-none flex snap-x snap-mandatory overflow-x-auto">
       {featured.map((t, i) => {
-        const bannerTest = withBannerArtwork(t);
-        const artwork = t.thumbnailUrl ? undefined : HOME_ARTWORK.get(t.slug);
         return (
           <li key={t.slug} className="h-[196px] w-full shrink-0 snap-start md:h-[340px]">
-            <HeroSlide test={bannerTest} priority={i === 0}
-              imageClassName={artwork?.bannerImageClassName} leftShade={artwork?.bannerLeftShade} />
+            <HeroSlide {...bannerFor(t)} priority={i === 0} />
           </li>
         );
       })}

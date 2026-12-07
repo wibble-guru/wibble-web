@@ -8,7 +8,7 @@
 
 - 인증: `Authorization: Bearer <WIBBLE_ADMIN_TOKEN>` — 사이트 서버만 호출합니다 (브라우저에서 직접 부르지 않음, CORS 불필요)
 - 토큰이 없거나 틀리면 `401`/`403`
-- 요청·응답 `application/json`. 오류는 지금처럼 `ProblemDetail` (`detail` 문구를 어드민에 그대로 보여줍니다)
+- 등록·수정은 JSON 또는 이미지 첨부용 `multipart/form-data`를 받습니다. 오류 응답의 `ProblemDetail.detail`을 어드민에 그대로 보여줍니다.
 - 없는 항목은 `404` → 어드민도 404 화면
 
 ## 테스트
@@ -20,6 +20,7 @@
 | `POST /api/admin/psychology-tests` | 새로 만들기 (본문 `TestInput`) | `201` + `AdminTest` · slug 중복이면 **409** |
 | `PUT /api/admin/psychology-tests/{slug}` | 전체 수정 (본문 `TestInput`, slug는 바뀌지 않음) | `AdminTest` |
 | `DELETE /api/admin/psychology-tests/{slug}` | 삭제 | `204` |
+| `GET /api/admin/psychology-tests/{slug}/artwork/{slot}/{version}` | 비공개 포함 저장 이미지 미리보기 | 이미지 파일 · 없으면 404 |
 
 ```ts
 type TestInput = {
@@ -45,10 +46,23 @@ type TestInput = {
 // 공개 PsychologyTestResponse + 위 꾸밈 값 + status
 type AdminTest = PsychologyTestResponse & Omit<TestInput, "categorySlugs"> & {
   status: "PUBLISHED" | "DRAFT";
+  cardImagePath: string | null;
+  bannerImagePath: string | null;
 };
 ```
 
 `publishedAt`은 서버가 처음 `PUBLISHED`가 될 때 정해 주세요 (사이트는 14일 안이면 NEW 배지).
+
+### 카드·홈 배너 첨부
+
+파일 첨부나 제거가 있는 등록·수정 요청은 `multipart/form-data`를 사용합니다.
+
+- `test` 파트는 `application/json` 형식의 `TestInput`입니다.
+- `card`와 `banner`는 각 1 MiB 이하의 JPEG, PNG, 정지 WebP 파일입니다. 한 변의 최대 길이는 4,096px이며, 전체 크기는 1,200만 화소 이하입니다.
+- `removeCard`와 `removeBanner`에 각각 `true`를 보내면 해당 첨부를 지웁니다. 같은 슬롯의 파일과 제거 요청을 동시에 보낼 수 없습니다.
+- 변경할 슬롯만 보내면 됩니다. JSON 등록·수정 요청은 기존 첨부를 유지합니다.
+
+이미지 경로는 `/api/psychology-tests/{slug}/artwork/{slot}/{version}` 형식입니다. 공개 이미지에는 공개 중인 테스트만 접근할 수 있고, 관리자 미리보기는 로그인 세션이 있는 사이트 서버를 경유합니다.
 
 ## 카테고리
 

@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { CategoryIconKey } from "@/lib/category-icons";
 import { ID_PATTERN } from "@/lib/ids";
+import { isArtworkPath } from "@/lib/test-artwork";
 import {
   ThumbnailColorSchema,
   TitleFontSchema,
@@ -32,6 +33,8 @@ export const ApiTestSchema = z.object({
   description: z.string().nullish(),
   publishedAt: z.string().nullish(),
   thumbnailUrl: z.url().nullish().catch(null),
+  cardImagePath: optionalText,
+  bannerImagePath: optionalText,
   /** 아직 게임이 배포되지 않은 테스트는 null */
   gameUrl: z.url({ protocol: /^https?$/ }).nullish().catch(null),
   category: ApiCategorySchema.nullish().catch(null),
@@ -98,7 +101,8 @@ export function toTestSummary(t: ApiTest): TestSummary {
     title: t.title,
     description: t.description ?? "",
     emoji: t.emoji ?? (horror ? null : (cats.map((c) => CATEGORY_LOOKS[c.slug]?.emoji).find(Boolean) ?? null)),
-    thumbnailUrl: t.thumbnailUrl ?? null,
+    thumbnailUrl: isArtworkPath(t.cardImagePath, t.slug, "card") ? t.cardImagePath : t.thumbnailUrl ?? null,
+    bannerImageUrl: isArtworkPath(t.bannerImagePath, t.slug, "banner") ? t.bannerImagePath : null,
     thumbnailColor: t.thumbnailColor ?? colorFor(t.slug),
     theme: horror ? "horror" : "default",
     playCount: t.playCount ?? 0,

@@ -35,7 +35,9 @@
 
 | 화면 값 | 서버 값 / 대체 |
 |---|---|
-| `slug`, `title`, `description`, `thumbnailUrl` | 그대로 |
+| `slug`, `title`, `description` | 그대로 |
+| `thumbnailUrl` | 업로드한 카드 이미지(`cardImagePath`)를 우선하고, 없으면 `thumbnailUrl` |
+| `bannerImageUrl` | 업로드한 가로 배너(`bannerImagePath`)를 우선하고, 없으면 기존 배너 표시 규칙을 적용 |
 | `gameUrl` | 그대로. `null`이면 테스트 화면에 "게임을 준비하고 있어요" |
 | `categories`, `genres` | `categories`(없으면 `category`)의 slug / 이름 |
 | `theme` | 카테고리에 `horror`가 있으면 공포 테마(어두운 썸네일 + 시작 전 경고) |

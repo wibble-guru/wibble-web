@@ -40,23 +40,25 @@ function buildUrl(path: string, query?: Record<string, QueryValue>) {
 
 type RequestOptions = {
   query?: Record<string, QueryValue>;
+  accept?: string;
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   /** 기본은 WIBBLE_API_TOKEN. 어드민 API는 WIBBLE_ADMIN_TOKEN을 넘긴다 */
   token?: string;
 };
 
-export async function request(path: string, { query, method = "GET", body, token = process.env.WIBBLE_API_TOKEN }: RequestOptions = {}) {
+export async function request(path: string, { query, method = "GET", body, token = process.env.WIBBLE_API_TOKEN, accept = "application/json" }: RequestOptions = {}) {
   const url = buildUrl(path, query);
-  const headers: Record<string, string> = { Accept: "application/json" };
+  const headers: Record<string, string> = { Accept: accept };
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const payload = body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body);
+  if (typeof payload === "string") headers["Content-Type"] = "application/json";
   const timeout = Number(process.env.WIBBLE_API_TIMEOUT_MS) || 8000;
   try {
     return await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: payload,
       signal: AbortSignal.timeout(timeout),
     });
   } catch (error) {

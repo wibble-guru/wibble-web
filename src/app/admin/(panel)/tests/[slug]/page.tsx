@@ -43,7 +43,7 @@ async function EditTest({ params, searchParams }: Props) {
         </div>
       </div>
       {sp.saved && <Notice tone="success">저장했어요. 사이트에도 바로 반영돼요.</Notice>}
-      <TestForm key={test.slug} test={test} categories={categories} />
+      <TestForm key={`${test.slug}:${test.cardImagePath ?? ""}:${test.bannerImagePath ?? ""}`} test={test} categories={categories} />
     </>
   );
 }

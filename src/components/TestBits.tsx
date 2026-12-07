@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { isArtworkPath } from "@/lib/test-artwork";
 import type { TestSummary, ThumbnailColor, Warning } from "@/lib/api/schemas";
 import { cx, formatCount } from "@/lib/format";
 import { testPath } from "@/lib/site";
@@ -93,7 +94,7 @@ export function TestThumb({ test, emojiSize, className, sizes = "200px", badges 
   return (
     <div className={cx("relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg", bg, className)}>
       {test.thumbnailUrl ? (
-        <Image src={test.thumbnailUrl} alt="" fill sizes={sizes} className="object-cover" />
+        <Image src={test.thumbnailUrl} alt="" fill sizes={sizes} unoptimized={isArtworkPath(test.thumbnailUrl)} className="object-cover" />
       ) : (
         <>
           {horror && <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_70%_20%,rgb(255_196_107/0.35),transparent_45%)]" />}

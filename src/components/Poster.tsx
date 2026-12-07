@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { TestSummary, ThumbnailColor } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { testPath } from "@/lib/site";
+import { isArtworkPath } from "@/lib/test-artwork";
 import { titleFontStyle } from "@/lib/title-fonts";
 import { TestBadges, THUMB_BG, isHorror } from "./TestBits";
 
@@ -33,11 +34,12 @@ const shadeStyle = (test: TestSummary) => ({ "--shade": shadeFor(test) }) as CSS
  * 이미지 썸네일이 있으면 이미지, 없으면 파스텔 바탕 + 이모지. 아래쪽은 같은 계열 진한 색으로 어두워지고
  * 그 위에 테스트별 제목 글꼴 + 장르 줄을 얹는다. 높이는 className으로 정한다.
  */
-export function TestPoster({ test, sizes, className, priority }: {
+export function TestPoster({ test, sizes, className, priority, preview }: {
   test: TestSummary;
   sizes: string;
   className?: string;
   priority?: boolean;
+  preview?: boolean;
 }) {
   const horror = isHorror(test);
   const genre = genreLine(test);
@@ -49,7 +51,7 @@ export function TestPoster({ test, sizes, className, priority }: {
         className,
       )}>
       {test.thumbnailUrl ? (
-        <Image src={test.thumbnailUrl} alt="" fill sizes={sizes} priority={priority}
+        <Image src={test.thumbnailUrl} alt="" fill sizes={sizes} priority={priority} unoptimized={preview || isArtworkPath(test.thumbnailUrl)}
           className="object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
       ) : (
         <>
@@ -92,7 +94,7 @@ export function HeroSlide({ test, priority, imageClassName, leftShade }: {
       className={cx("relative block size-full overflow-hidden outline-offset-[-4px]",
         test.thumbnailUrl || isHorror(test) ? "bg-night-900" : THUMB_BG[test.thumbnailColor ?? "sky"])}>
       {test.thumbnailUrl ? (
-        <Image src={test.thumbnailUrl} alt="" fill priority={priority} sizes="(min-width: 1248px) 1200px, 100vw"
+        <Image src={test.thumbnailUrl} alt="" fill priority={priority} unoptimized={isArtworkPath(test.thumbnailUrl)} sizes="(min-width: 1248px) 1200px, 100vw"
           className={cx("object-cover", imageClassName)} />
       ) : (
         <span aria-hidden className="absolute right-[12%] top-1/2 -translate-y-1/2 text-[88px] leading-none md:right-[16%] md:text-[160px]">
