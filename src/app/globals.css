@@ -44,7 +44,7 @@
   --radius-xl: 16px;
   --radius-2xl: 20px;
 
-  --font-sans: var(--font-suit), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+  --font-sans: var(--font-suit-common), var(--font-suit), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
 
   /* 카테고리 칩 기본 바탕 */
   --color-chip: #eef3f9;
