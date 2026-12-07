@@ -10,7 +10,11 @@ font = TTFont(fonts / "SUIT-Variable.woff2", recalcTimestamp=False)
 # Cover the site chrome and home UI. Other glyphs use the original font.
 codepoints = set(range(0x20, 0x100)) | set(range(0x2000, 0x2070))
 src = fonts.parents[1]
-sources = [*src.glob("components/*.tsx"), *src.glob("app/(site)/(browse)/**/*.tsx")]
+sources = [
+    src / "lib" / "site.ts",
+    *src.glob("components/*.tsx"),
+    *src.glob("app/(site)/(browse)/**/*.tsx"),
+]
 for source in sorted(sources):
     codepoints.update(ord(char) for char in source.read_text(encoding="utf-8") if "가" <= char <= "힣")
 
