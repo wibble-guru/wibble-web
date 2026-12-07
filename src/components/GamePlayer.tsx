@@ -134,8 +134,14 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
         frame.postMessage(init, gameOrigin);
       } else {
         const id = playId.current ?? crypto.randomUUID();
+        const path = sharedResultPath(slug, id, event.data.resultId, event.data.result);
         onResult();
-        router.push(sharedResultPath(slug, id, event.data.resultId, event.data.result));
+        // 전체화면으로 끝낸 판이면 전체화면을 먼저 끝내고 결과 페이지로 간다
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {}).finally(() => router.push(path));
+        } else {
+          router.push(path);
+        }
       }
     }
     window.addEventListener("message", onMessage);
@@ -290,5 +296,13 @@ function useFullscreen(ref: RefObject<HTMLElement | null>) {
   const exit = useCallback(() => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   }, []);
+  // 결과 페이지 등으로 떠나면 Next가 이 화면을 <Activity>로 숨겨 둘 뿐 지우지 않는다.
+  // 그대로 두면 보이지 않는 무대가 전체화면 요소로 남아 새 페이지를 누를 수 없으므로, 숨겨질 때(이펙트 정리) 전체화면을 끝낸다.
+  useEffect(() => {
+    const el = ref.current;
+    return () => {
+      if (el && document.fullscreenElement === el) document.exitFullscreen().catch(() => {});
+    };
+  }, [ref]);
   return { supported, active, enter, exit };
 }
