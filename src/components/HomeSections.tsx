@@ -3,6 +3,7 @@ import { getPublicApiOrigin } from "@/lib/api/client";
 import { getCategories, getHomeRanking, type TestSort } from "@/lib/api/queries";
 import type { TestSummary } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
+import { homeArtworkSource } from "@/lib/home-artwork";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { HeroSlide, TestPoster } from "./Poster";
 import { SlideRail } from "./SlideRail";
@@ -29,13 +30,15 @@ function bannerFor(test: TestSummary, priority: boolean) {
   const uploaded = isArtworkPath(imageUrl, test.slug);
   // 공개 API만 브라우저에서 바로 읽는다. 내부 API 주소는 사이트 프록시 뒤에 둔다.
   const origin = getPublicApiOrigin();
-  const src = uploaded && origin
+  const responsive = homeArtworkSource(origin, imageUrl, test.slug, "banner");
+  const fallback = uploaded && origin
     ? `${origin}${imageUrl}${priority ? "?variant=home" : ""}`
     : imageUrl;
 
   return {
-    test: { ...test, thumbnailUrl: src, shadeColor: test.shadeColor ?? artwork?.shadeColor },
+    test: { ...test, thumbnailUrl: responsive?.src ?? fallback, shadeColor: test.shadeColor ?? artwork?.shadeColor },
     unoptimized: uploaded,
+    srcSet: responsive?.srcSet,
     imageClassName: artwork?.bannerImageClassName,
     leftShade: artwork?.bannerLeftShade,
   };
@@ -66,12 +69,14 @@ export async function WeeklyTop() {
   const tests = await getHomeRanking({ sort: "popular", limit: 10 });
   if (tests === null) return <PosterRailSkeleton />;
   if (!tests.length) return null;
+  const artworkOrigin = getPublicApiOrigin();
   return (
     <SlideRail label="이번 주 인기 테스트" arrowTop={140}
       listClassName="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 md:mx-0 md:grid md:grid-cols-5 md:gap-3 md:overflow-visible md:px-0">
       {tests.map((t, i) => (
         <li key={t.slug} className={cx("w-40 shrink-0 snap-start md:w-auto", i >= 5 && "md:hidden")}>
-          <TestPoster test={t} className="h-[280px] md:h-[330px]" sizes="(min-width: 768px) 240px, 160px" />
+          <TestPoster test={t} artworkOrigin={artworkOrigin} eager={i < 2}
+            className="h-[280px] md:h-[330px]" sizes="(min-width: 1248px) 231px, (min-width: 1200px) 221px, (min-width: 768px) calc((100vw - 96px) / 5), 160px" />
         </li>
       ))}
     </SlideRail>
@@ -84,11 +89,13 @@ export async function AllTimeTop() {
   const tests = await getHomeRanking({ sort: "all-time", limit: 8 });
   if (tests === null) return <PosterGridSkeleton />;
   if (!tests.length) return null;
+  const artworkOrigin = getPublicApiOrigin();
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
       {tests.map((t, i) => (
         <li key={t.slug} className={cx(i >= 6 && "hidden md:block")}>
-          <TestPoster test={t} className="h-[300px] md:h-[330px]" sizes="(min-width: 768px) 288px, 50vw" />
+          <TestPoster test={t} artworkOrigin={artworkOrigin}
+            className="h-[300px] md:h-[330px]" sizes="(min-width: 1248px) 288px, (min-width: 1200px) 276px, (min-width: 768px) calc((100vw - 96px) / 4), calc((100vw - 44px) / 2)" />
         </li>
       ))}
     </ul>
