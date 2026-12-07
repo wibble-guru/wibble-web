@@ -4,8 +4,8 @@ import type { ReactNode } from "react";
 import { isArtworkPath } from "@/lib/test-artwork";
 import type { TestSummary, ThumbnailColor, Warning } from "@/lib/api/schemas";
 import { cx, formatCount } from "@/lib/format";
-import { testPath } from "@/lib/site";
 import { ChevronRightIcon, PlayIcon } from "./icons";
+import { TestLink } from "./TestLink";
 
 export const THUMB_BG: Record<ThumbnailColor, string> = {
   sky: "bg-thumb-sky",
@@ -115,18 +115,18 @@ export const RAIL_THUMB_CENTER = (136 * 5) / 4 / 2;
 /** 세로형 카드 (썸네일 4:5 + 제목 + 참여 수) */
 export function TestCard({ test, emojiSize = 56, sizes }: { test: TestSummary; emojiSize?: number; sizes?: string }) {
   return (
-    <Link href={testPath(test.slug)} className="group flex flex-col gap-2 rounded-lg outline-offset-4">
+    <TestLink slug={test.slug} className="group flex flex-col gap-2 rounded-lg outline-offset-4">
       <TestThumb test={test} emojiSize={emojiSize} badges sizes={sizes} className="aspect-[4/5] w-full transition-transform group-active:scale-[0.98]" />
       <p className="line-clamp-2 text-subtitle-s">{test.title}</p>
       <PlayCount count={test.playCount} />
-    </Link>
+    </TestLink>
   );
 }
 
 /** 가로형 행 (랭킹·추천) */
 export function RankRow({ test, rank, tone = "surface" }: { test: TestSummary; rank?: number; tone?: "surface" | "bg" }) {
   return (
-    <Link href={testPath(test.slug)}
+    <TestLink slug={test.slug}
       className={cx("flex items-center gap-3.5 rounded-lg p-3 transition-colors", tone === "bg" ? "bg-bg hover:bg-brand-50" : "bg-surface hover:bg-brand-50")}>
       {rank !== undefined && <span className="w-[22px] text-center text-title-3 text-primary">{rank}</span>}
       <TestThumb test={test} emojiSize={28} sizes="60px" className="size-14 rounded-md md:size-[60px]" />
@@ -138,7 +138,7 @@ export function RankRow({ test, rank, tone = "surface" }: { test: TestSummary; r
         <PlayCount count={test.playCount} />
       </span>
       <ChevronRightIcon size={18} className="text-ink-3" />
-    </Link>
+    </TestLink>
   );
 }
 
