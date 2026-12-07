@@ -4,8 +4,8 @@
 
 - Swagger: https://api.wibble.guru/swagger-ui/index.html (스펙 JSON: `/v3/api-docs`)
 - 서버 응답 검증·변환: [`src/lib/api/wibble.ts`](../src/lib/api/wibble.ts) → 화면용 형식 [`src/lib/api/schemas.ts`](../src/lib/api/schemas.ts)
-- 조회는 모두 Next 서버에서 호출하고 캐시합니다. 브라우저에서 API를 바로 부르면 CORS로 막히므로,
-  방문·실행 기록도 사이트의 `POST /api/tests/{slug}/{views|starts}`를 거쳐 전달합니다.
+- 테스트 목록과 상세 조회는 Next 서버에서 호출하고 캐시합니다. 방문·실행 기록은 사이트의 `POST /api/tests/{slug}/{views|starts}`를 거쳐 전달합니다.
+- 홈에 표시하는 업로드 배너는 운영 공개 API(`https://api.wibble.guru`)에서 브라우저가 직접 읽습니다. 다른 API 주소를 설정한 환경은 사이트 프록시를 사용합니다.
 - `WIBBLE_API_TOKEN`이 있으면 `Authorization: Bearer <토큰>` 헤더를 붙입니다
 - 없는 테스트는 **404** → "찾을 수 없음" 화면. 그 밖의 4xx/5xx·타임아웃(기본 8초)은 오류 화면 + "다시 시도"
 
