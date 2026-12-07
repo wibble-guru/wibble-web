@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { preload } from "react-dom";
 import type { TestSummary, ThumbnailColor } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
+import { homeArtworkSource } from "@/lib/home-artwork";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { titleFontStyle } from "@/lib/title-fonts";
 import { TestBadges, THUMB_BG, isHorror } from "./TestBits";
@@ -34,15 +35,25 @@ const shadeStyle = (test: TestSummary) => ({ "--shade": shadeFor(test) }) as CSS
  * 이미지 썸네일이 있으면 이미지, 없으면 파스텔 바탕 + 이모지. 아래쪽은 같은 계열 진한 색으로 어두워지고
  * 그 위에 테스트별 제목 글꼴 + 장르 줄을 얹는다. 높이는 className으로 정한다.
  */
-export function TestPoster({ test, sizes, className, priority, preview }: {
+export function TestPoster({ test, sizes, className, artworkOrigin, eager, preview }: {
   test: TestSummary;
   sizes: string;
   className?: string;
-  priority?: boolean;
+  artworkOrigin?: string;
+  eager?: boolean;
   preview?: boolean;
 }) {
   const horror = isHorror(test);
   const genre = genreLine(test);
+  const thumbnail = test.thumbnailUrl;
+  const uploaded = isArtworkPath(thumbnail);
+  const src = artworkOrigin && uploaded ? `${artworkOrigin}${thumbnail}` : thumbnail;
+  const responsive = homeArtworkSource(artworkOrigin, thumbnail, test.slug, "card");
+  const imageClassName = "object-cover transition-transform duration-300 group-hover:scale-[1.03]";
+  const loading = eager ? "eager" : "lazy";
+  const image = responsive && getImageProps({
+    src: responsive.src, alt: "", fill: true, unoptimized: true, sizes, loading, className: imageClassName,
+  }).props;
   return (
     <TestLink slug={test.slug} style={shadeStyle(test)}
       className={cx(
@@ -50,9 +61,11 @@ export function TestPoster({ test, sizes, className, priority, preview }: {
         test.thumbnailUrl ? "bg-night-900" : horror ? "bg-night-900" : THUMB_BG[test.thumbnailColor ?? "sky"],
         className,
       )}>
-      {test.thumbnailUrl ? (
-        <Image src={test.thumbnailUrl} alt="" fill sizes={sizes} priority={priority} unoptimized={preview || isArtworkPath(test.thumbnailUrl)}
-          className="object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
+      {responsive && image ? (
+        <picture><img {...image} alt="" srcSet={responsive.srcSet} sizes={sizes} /></picture>
+      ) : src ? (
+        <Image src={src} alt="" fill sizes={sizes} loading={loading} unoptimized={preview || uploaded}
+          className={imageClassName} />
       ) : (
         <>
           {horror && <span aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_50%_75%,rgb(255_196_107/0.38),transparent_55%)]" />}
@@ -82,34 +95,36 @@ export function TestPoster({ test, sizes, className, priority, preview }: {
  * 홈 배너 한 장 (Figma 01 홈 / 오늘의 테스트). 배너 전체가 링크이고 "시작하기"는 모양만 버튼.
  * 이미지 위에 왼쪽부터 진한 그림자를 깔아 제목을 읽기 쉽게 한다.
  */
-export function HeroSlide({ test, priority, unoptimized, imageClassName, leftShade }: {
+export function HeroSlide({ test, priority, unoptimized, srcSet, imageClassName, leftShade }: {
   test: TestSummary;
   priority?: boolean;
   unoptimized: boolean;
+  srcSet?: string;
   imageClassName?: string;
   leftShade?: string;
 }) {
   const genre = genreLine(test);
+  const sizes = "(min-width: 1248px) 1200px, (min-width: 1200px) 1152px, (min-width: 768px) calc(100vw - 48px), calc(100vw - 32px)";
   const image = test.thumbnailUrl ? getImageProps({
     src: test.thumbnailUrl,
     alt: "",
     fill: true,
     unoptimized,
-    sizes: "(min-width: 1248px) 1200px, 100vw",
+    sizes,
     loading: priority ? "eager" : "lazy",
     fetchPriority: priority ? "high" : "low",
     className: cx("object-cover", imageClassName),
   }).props : null;
   if (priority && image) {
     // 배너가 교체되면 preload도 함께 갱신되도록, 원본 한 장도 HTML의 imagesrcset으로 보낸다.
-    preload(image.src, { as: "image", imageSrcSet: image.srcSet ?? image.src, imageSizes: image.sizes, fetchPriority: "high" });
+    preload(image.src, { as: "image", imageSrcSet: srcSet ?? image.srcSet ?? image.src, imageSizes: srcSet ? sizes : image.sizes, fetchPriority: "high" });
   }
   return (
     <TestLink slug={test.slug} prefetchOn="visible" style={shadeStyle(test)}
       className={cx("relative block size-full overflow-hidden outline-offset-[-4px]",
         test.thumbnailUrl || isHorror(test) ? "bg-night-900" : THUMB_BG[test.thumbnailColor ?? "sky"])}>
       {image ? (
-        <picture><img {...image} alt="" /></picture>
+        <picture><img {...image} alt="" srcSet={srcSet ?? image.srcSet} sizes={srcSet ? sizes : image.sizes} /></picture>
       ) : (
         <span aria-hidden className="absolute right-[12%] top-1/2 -translate-y-1/2 text-[88px] leading-none md:right-[16%] md:text-[160px]">
           {test.emoji ?? "✨"}
