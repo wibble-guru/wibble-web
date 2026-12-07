@@ -1,5 +1,6 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import type { CSSProperties } from "react";
+import { preload } from "react-dom";
 import type { TestSummary, ThumbnailColor } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { isArtworkPath } from "@/lib/test-artwork";
@@ -89,14 +90,26 @@ export function HeroSlide({ test, priority, unoptimized, imageClassName, leftSha
   leftShade?: string;
 }) {
   const genre = genreLine(test);
+  const image = test.thumbnailUrl ? getImageProps({
+    src: test.thumbnailUrl,
+    alt: "",
+    fill: true,
+    unoptimized,
+    sizes: "(min-width: 1248px) 1200px, 100vw",
+    loading: priority ? "eager" : "lazy",
+    fetchPriority: priority ? "high" : "low",
+    className: cx("object-cover", imageClassName),
+  }).props : null;
+  if (priority && image) {
+    // 배너가 교체되면 preload도 함께 갱신되도록, 원본 한 장도 HTML의 imagesrcset으로 보낸다.
+    preload(image.src, { as: "image", imageSrcSet: image.srcSet ?? image.src, imageSizes: image.sizes, fetchPriority: "high" });
+  }
   return (
     <TestLink slug={test.slug} prefetchOn="visible" style={shadeStyle(test)}
       className={cx("relative block size-full overflow-hidden outline-offset-[-4px]",
         test.thumbnailUrl || isHorror(test) ? "bg-night-900" : THUMB_BG[test.thumbnailColor ?? "sky"])}>
-      {test.thumbnailUrl ? (
-        <Image src={test.thumbnailUrl} alt="" fill unoptimized={unoptimized} sizes="(min-width: 1248px) 1200px, 100vw"
-          loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "low"}
-          className={cx("object-cover", imageClassName)} />
+      {image ? (
+        <picture><img {...image} alt="" /></picture>
       ) : (
         <span aria-hidden className="absolute right-[12%] top-1/2 -translate-y-1/2 text-[88px] leading-none md:right-[16%] md:text-[160px]">
           {test.emoji ?? "✨"}

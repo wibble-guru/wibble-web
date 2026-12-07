@@ -24,6 +24,12 @@ export class ApiContractError extends Error {
 
 type QueryValue = string | number | boolean | null | undefined;
 
+const PUBLIC_API_ORIGIN = "https://api.wibble.guru";
+
+export function getPublicApiOrigin() {
+  return process.env.WIBBLE_API_URL?.replace(/\/+$/, "") === PUBLIC_API_ORIGIN ? PUBLIC_API_ORIGIN : undefined;
+}
+
 function apiBase() {
   const base = process.env.WIBBLE_API_URL;
   if (!base) throw new ApiConfigError("WIBBLE_API_URL 환경 변수가 설정되지 않았어요. .env.example을 참고해 주세요.");
