@@ -1,23 +1,22 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { connection } from "next/server";
 import { isValidId } from "@/lib/ids";
-import { apiGet, apiGetOrNull } from "./client";
+import { ApiContractError, apiGet, apiGetOrNull, ApiRequestError, getPublicApiOrigin } from "./client";
 import type { TestSummary } from "./schemas";
 import { ApiCategorySchema, ApiTestPageSchema, ApiTestSchema, toCategory, toTestDetail, toTestSummary } from "./wibble";
 
 /*
- * 페이지가 쓰는 데이터 함수. 전부 "use cache"로 캐시되고, 태그로 즉시 무효화할 수 있다.
+ * 페이지가 쓰는 데이터 함수. 전부 "use cache"로 캐시되고, 태그로 무효화할 수 있다.
  * Wibble API(/api/psychology-…) 응답을 wibble.ts에서 화면용 형식으로 바꿔 돌려준다.
  * 서버에서 데이터가 바뀌면 POST /api/revalidate 로 아래 태그를 알려주면 된다 (docs/api.md).
  *
- * 빌드할 때는 API를 부르지 않는다. 빌드 서버에서는 API에 닿지 않을 수 있고(주소 없음, 아직 안 뜸,
- * Railway 같은 곳의 내부 네트워크), 그 때문에 배포가 멈추면 안 되기 때문이다.
- * 대신 connection()으로 미리 렌더링을 건너뛰고 실제 요청 때 불러와 캐시한다 (화면 틀은 그대로 미리 만들어진다).
- * 실행할 때 주소가 없거나 연결이 안 되면 그때 오류 화면이 나온다.
+ * 홈 대표 배너만 공개 API에서 미리 읽어 브라우저가 첫 HTML에서 이미지를 발견하게 한다.
+ * 다른 목록·상세와 빌드에서 접근할 수 없는 내부 API는 요청 시점에 읽는다.
  */
 async function requestTimeOnlyDuringBuild() {
-  if (process.env.NEXT_PHASE === "phase-production-build" || !process.env.WIBBLE_API_URL) await connection();
+  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD || !process.env.WIBBLE_API_URL) await connection();
 }
 export const cacheTags = {
   categories: "categories",
@@ -53,7 +52,7 @@ async function cachedGetCategories() {
 }
 
 export async function getTests(query: TestListQuery = {}) {
-  await requestTimeOnlyDuringBuild();
+  if (!query.featured || !getPublicApiOrigin()) await requestTimeOnlyDuringBuild();
   return cachedGetTests(query);
 }
 
@@ -69,10 +68,19 @@ async function cachedGetTests(query: TestListQuery = {}) {
   cacheLife("hours");
   cacheTag(cacheTags.tests);
   if (query.featured) {
-    // 어드민에서 featured로 고른 테스트가 있으면 그것만, 없으면 최신순
-    const { items } = await apiGet(TESTS, ApiTestPageSchema, { sort: "latest", size: SCAN_SIZE, page: 0 });
-    const picked = items.some((t) => t.featured) ? items.filter((t) => t.featured) : items;
-    return picked.slice(0, query.limit ?? 5).map(toTestSummary);
+    try {
+      const { items } = await apiGet(TESTS, ApiTestPageSchema, { sort: "latest", size: SCAN_SIZE, page: 0 });
+      // 어드민에서 featured로 고른 테스트가 있으면 그것만, 없으면 최신순
+      const picked = items.some((t) => t.featured) ? items.filter((t) => t.featured) : items;
+      return picked.slice(0, query.limit ?? 5).map(toTestSummary);
+    } catch (error) {
+      if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD && (error instanceof ApiRequestError || error instanceof ApiContractError)) {
+        // 짧은 캐시는 정적 셸에서 제외된다. API 장애로 빈 배너가 배포본에 고정되는 것을 막는다.
+        cacheLife("seconds");
+        return [];
+      }
+      throw error;
+    }
   }
   const sort = SORT_PARAMS[query.sort ?? "new"];
   return fetchTests({ ...sort, category: query.category, size: query.limit ?? 20 });

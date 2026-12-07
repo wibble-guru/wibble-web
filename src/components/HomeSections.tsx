@@ -1,16 +1,11 @@
 import Link from "next/link";
+import { getPublicApiOrigin } from "@/lib/api/client";
 import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
 import type { TestSummary } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { HeroSlide, TestPoster } from "./Poster";
 import { SlideRail } from "./SlideRail";
-
-const PUBLIC_API_ORIGIN = "https://api.wibble.guru";
-
-export function getPublicArtworkOrigin() {
-  return process.env.WIBBLE_API_URL?.replace(/\/+$/, "") === PUBLIC_API_ORIGIN ? PUBLIC_API_ORIGIN : undefined;
-}
 
 const HOME_ARTWORK = new Map<string, {
   shadeColor: string;
@@ -32,7 +27,7 @@ function bannerFor(test: TestSummary) {
   const imageUrl = test.bannerImageUrl ?? (useLocal ? `/artwork/${test.slug}/banner.webp` : test.thumbnailUrl);
   const uploaded = isArtworkPath(imageUrl, test.slug);
   // 공개 API만 브라우저에서 바로 읽는다. 내부 API 주소는 사이트 프록시 뒤에 둔다.
-  const origin = getPublicArtworkOrigin();
+  const origin = getPublicApiOrigin();
   const src = uploaded && origin ? `${origin}${imageUrl}` : imageUrl;
 
   return {
