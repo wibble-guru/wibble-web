@@ -8,6 +8,10 @@ import { SlideRail } from "./SlideRail";
 
 const PUBLIC_API_ORIGIN = "https://api.wibble.guru";
 
+export function getPublicArtworkOrigin() {
+  return process.env.WIBBLE_API_URL?.replace(/\/+$/, "") === PUBLIC_API_ORIGIN ? PUBLIC_API_ORIGIN : undefined;
+}
+
 const HOME_ARTWORK = new Map<string, {
   shadeColor: string;
   bannerImageClassName: string;
@@ -28,8 +32,8 @@ function bannerFor(test: TestSummary) {
   const imageUrl = test.bannerImageUrl ?? (useLocal ? `/artwork/${test.slug}/banner.webp` : test.thumbnailUrl);
   const uploaded = isArtworkPath(imageUrl, test.slug);
   // 공개 API만 브라우저에서 바로 읽는다. 내부 API 주소는 사이트 프록시 뒤에 둔다.
-  const apiBase = process.env.WIBBLE_API_URL?.replace(/\/+$/, "");
-  const src = uploaded && apiBase === PUBLIC_API_ORIGIN ? `${PUBLIC_API_ORIGIN}${imageUrl}` : imageUrl;
+  const origin = getPublicArtworkOrigin();
+  const src = uploaded && origin ? `${origin}${imageUrl}` : imageUrl;
 
   return {
     test: { ...test, thumbnailUrl: src, shadeColor: test.shadeColor ?? artwork?.shadeColor },

@@ -6,7 +6,8 @@ import { cx } from "@/lib/format";
 export function Logo({ className, priority }: { className?: string; priority?: boolean }) {
   return (
     <Link href="/" aria-label="Wibble 홈" className="shrink-0">
-      <Image src="/wibble-logo.png" alt="Wibble" width={1747} height={435} priority={priority} className={cx("w-auto", className)} />
+      <Image src="/wibble-logo.png" alt="Wibble" width={1747} height={435} sizes="(min-width: 768px) 153px, 128px"
+        preload={priority} className={cx("aspect-[1747/435] w-auto", className)} />
     </Link>
   );
 }

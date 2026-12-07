@@ -1,11 +1,13 @@
 import { Suspense } from "react";
-import { AllTimeTop, Hero, WeeklyTop } from "@/components/HomeSections";
+import { AllTimeTop, getPublicArtworkOrigin, Hero, WeeklyTop } from "@/components/HomeSections";
 import { HeroSkeleton, PosterGridSkeleton, PosterRailSkeleton } from "@/components/Skeletons";
 import { SectionHeader } from "@/components/TestBits";
 
 export default function HomePage() {
+  const artworkOrigin = getPublicArtworkOrigin();
   return (
     <div className="flex flex-col gap-7 pt-1 md:gap-14 md:pt-0">
+      {artworkOrigin && <link rel="preconnect" href={artworkOrigin} />}
       <Suspense fallback={<HeroSkeleton />}>
         <Hero />
       </Suspense>

@@ -94,7 +94,8 @@ export function HeroSlide({ test, priority, unoptimized, imageClassName, leftSha
       className={cx("relative block size-full overflow-hidden outline-offset-[-4px]",
         test.thumbnailUrl || isHorror(test) ? "bg-night-900" : THUMB_BG[test.thumbnailColor ?? "sky"])}>
       {test.thumbnailUrl ? (
-        <Image src={test.thumbnailUrl} alt="" fill priority={priority} unoptimized={unoptimized} sizes="(min-width: 1248px) 1200px, 100vw"
+        <Image src={test.thumbnailUrl} alt="" fill unoptimized={unoptimized} sizes="(min-width: 1248px) 1200px, 100vw"
+          loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "low"}
           className={cx("object-cover", imageClassName)} />
       ) : (
         <span aria-hidden className="absolute right-[12%] top-1/2 -translate-y-1/2 text-[88px] leading-none md:right-[16%] md:text-[160px]">
