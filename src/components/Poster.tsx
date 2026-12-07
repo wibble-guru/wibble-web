@@ -82,9 +82,10 @@ export function TestPoster({ test, sizes, className, priority, preview }: {
  * 홈 배너 한 장 (Figma 01 홈 / 오늘의 테스트). 배너 전체가 링크이고 "시작하기"는 모양만 버튼.
  * 이미지 위에 왼쪽부터 진한 그림자를 깔아 제목을 읽기 쉽게 한다.
  */
-export function HeroSlide({ test, priority, imageClassName, leftShade }: {
+export function HeroSlide({ test, priority, unoptimized, imageClassName, leftShade }: {
   test: TestSummary;
   priority?: boolean;
+  unoptimized: boolean;
   imageClassName?: string;
   leftShade?: string;
 }) {
@@ -94,7 +95,7 @@ export function HeroSlide({ test, priority, imageClassName, leftShade }: {
       className={cx("relative block size-full overflow-hidden outline-offset-[-4px]",
         test.thumbnailUrl || isHorror(test) ? "bg-night-900" : THUMB_BG[test.thumbnailColor ?? "sky"])}>
       {test.thumbnailUrl ? (
-        <Image src={test.thumbnailUrl} alt="" fill priority={priority} unoptimized={isArtworkPath(test.thumbnailUrl)} sizes="(min-width: 1248px) 1200px, 100vw"
+        <Image src={test.thumbnailUrl} alt="" fill priority={priority} unoptimized={unoptimized} sizes="(min-width: 1248px) 1200px, 100vw"
           className={cx("object-cover", imageClassName)} />
       ) : (
         <span aria-hidden className="absolute right-[12%] top-1/2 -translate-y-1/2 text-[88px] leading-none md:right-[16%] md:text-[160px]">
