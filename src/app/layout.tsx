@@ -10,6 +10,8 @@ const suit = localFont({
   display: "swap",
   variable: "--font-suit",
   preload: false,
+  // SUIT covers only the Basic Multilingual Plane. Skip it for supplementary-plane emoji.
+  declarations: [{ prop: "unicode-range", value: "U+0000-FFFF" }],
 });
 
 const suitCommon = localFont({
