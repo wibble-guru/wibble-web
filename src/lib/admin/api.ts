@@ -99,8 +99,8 @@ async function problemDetail(res: Response) {
   return detail.success ? detail.data.detail : null;
 }
 
-export const createTest = (input: TestInput) => write("POST", "/psychology-tests", input);
-export const updateTest = (slug: string, input: TestInput) => write("PUT", `/psychology-tests/${slug}`, input);
+export const createTest = (input: TestInput | FormData) => write("POST", "/psychology-tests", input);
+export const updateTest = (slug: string, input: TestInput | FormData) => write("PUT", `/psychology-tests/${slug}`, input);
 export const deleteTest = (slug: string) => write("DELETE", `/psychology-tests/${slug}`);
 export const createCategory = (input: CategoryInput) => write("POST", "/psychology-categories", input);
 export const updateCategory = (slug: string, input: CategoryInput) => write("PUT", `/psychology-categories/${slug}`, input);

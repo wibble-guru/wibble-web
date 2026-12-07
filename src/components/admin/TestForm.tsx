@@ -5,8 +5,10 @@ import { saveTest, type FormState } from "@/lib/admin/actions";
 import type { AdminCategory, AdminTest } from "@/lib/admin/api";
 import { thumbnailColors, type TestSummary, type ThumbnailColor, type TitleFont } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
+import { adminArtworkPreview } from "@/lib/test-artwork";
 import { titleFontKeys } from "@/lib/title-fonts";
 import { TestPoster } from "../Poster";
+import { ArtworkField, attachmentPreview, initialArtworkEdit } from "./ArtworkField";
 import { GamePreview } from "./GamePreview";
 import { Field, Notice, Panel, buttonClass, inputClass } from "./ui";
 
@@ -34,7 +36,8 @@ function previewOf(form: FormData, categories: AdminCategory[]): TestSummary & {
     title: str(form, "title") || "제목",
     description: str(form, "description"),
     emoji: str(form, "emoji") || null,
-    thumbnailUrl: null, // 이미지 주소는 사이트 허용 도메인이어야 그려져서 미리보기는 아래 <img>로 따로 보여준다
+    thumbnailUrl: null,
+    bannerImageUrl: null,
     thumbnailColor: color || "sky",
     theme: picked.includes("horror") ? "horror" : "default",
     playCount: 0,
@@ -67,6 +70,14 @@ export function TestForm({ test, categories }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveTest.bind(null, test?.slug ?? null), null);
   const [preview, setPreview] = useState(() => previewOf(initialForm(test), categories));
   const [thumbnailUrl, setThumbnailUrl] = useState(test?.thumbnailUrl ?? "");
+  const [card, setCard] = useState(initialArtworkEdit);
+  const [banner, setBanner] = useState(initialArtworkEdit);
+  const slug = test?.slug ?? "";
+  const savedCard = adminArtworkPreview(test?.cardImagePath, slug, "card");
+  const savedBanner = adminArtworkPreview(test?.bannerImagePath, slug, "banner");
+  const cardPreview = attachmentPreview(card, savedCard) ?? (thumbnailUrl || null);
+  const bannerPreview = attachmentPreview(banner, savedBanner);
+  const artworkBlocked = card.checking || banner.checking || Boolean(card.error || banner.error);
 
   const testCategories = new Set(
     (test?.categories?.length ? test.categories : test?.category ? [test.category] : []).map((c) => c.slug),
@@ -76,7 +87,13 @@ export function TestForm({ test, categories }: Props) {
   // React의 폼 action은 제출 뒤 입력값을 지운다. 실패했을 때 입력이 남도록 직접 제출한다.
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending || artworkBlocked) return;
+
     const form = new FormData(event.currentTarget);
+    if (card.selected === "remove") form.set("removeCard", "true");
+    else if (card.selected) form.set("card", card.selected.file);
+    if (banner.selected === "remove") form.set("removeBanner", "true");
+    else if (banner.selected) form.set("banner", banner.selected.file);
     startTransition(() => action(form));
   }
 
@@ -135,10 +152,12 @@ export function TestForm({ test, categories }: Props) {
 
         <Panel title="꾸밈">
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="썸네일 이미지 주소" hint="세로 3:5 권장. 비우면 색 + 이모지">
+            <ArtworkField label="카드 이미지" edit={card} onChange={setCard} hasAttachment={Boolean(savedCard)} disabled={pending} />
+            <ArtworkField label="홈 배너 이미지" edit={banner} onChange={setBanner} hasAttachment={Boolean(savedBanner)} disabled={pending} />
+            <Field label="썸네일 이미지 주소" hint="카드 파일이 없을 때 쓰는 주소예요.">
               <input name="thumbnailUrl" type="url" value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} placeholder="https://" className={inputClass} />
             </Field>
-            <Field label="공유 이미지 주소" hint="1200×630. 비우면 썸네일">
+            <Field label="공유 이미지 주소" hint="1200×630. 비우면 카드 이미지 또는 썸네일">
               <input name="shareImageUrl" type="url" defaultValue={test?.shareImageUrl ?? ""} placeholder="https://" className={inputClass} />
             </Field>
             <Field label="이모지" hint="썸네일 이미지가 없을 때">
@@ -174,16 +193,18 @@ export function TestForm({ test, categories }: Props) {
 
       <div className="flex flex-col gap-4 lg:sticky lg:top-20">
         <Panel title="포스터 미리보기">
-          <div aria-hidden className="pointer-events-none mx-auto w-[220px]">
-            <TestPoster test={preview} sizes="220px" className="h-[330px]" />
+          <div aria-hidden inert className="mx-auto w-[220px]">
+            <TestPoster test={{ ...preview, thumbnailUrl: cardPreview }} sizes="220px" className="h-[330px]" preview />
           </div>
-          {thumbnailUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- 아무 도메인이나 미리 볼 수 있게 최적화 없이
-            <img src={thumbnailUrl} alt="썸네일 이미지 미리보기" className="mx-auto max-h-40 rounded-lg object-contain" />
-          )}
         </Panel>
+        {bannerPreview && (
+          <Panel title="홈 배너 이미지 미리보기">
+            {/* eslint-disable-next-line @next/next/no-img-element -- 로컬 파일과 관리자 인증이 필요한 이미지는 브라우저가 직접 읽는다 */}
+            <img src={bannerPreview} alt="홈 배너 이미지" className="w-full rounded-lg" />
+          </Panel>
+        )}
         {state?.error && <Notice tone="error">{state.error}</Notice>}
-        <button type="submit" disabled={pending} className={`${buttonClass.primary} h-12 text-subtitle-s`}>
+        <button type="submit" disabled={pending || artworkBlocked} className={`${buttonClass.primary} h-12 text-subtitle-s`}>
           {pending ? "저장 중…" : editing ? "저장" : "테스트 만들기"}
         </button>
       </div>

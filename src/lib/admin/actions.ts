@@ -6,6 +6,7 @@ import { z } from "zod";
 import { cacheTags } from "@/lib/api/queries";
 import { ThumbnailColorSchema, TitleFontSchema } from "@/lib/api/schemas";
 import { ID_PATTERN } from "@/lib/ids";
+import { artworkFileError } from "@/lib/test-artwork";
 import * as admin from "./api";
 import { checkPassword, endSession, requireAdmin, startSession } from "./session";
 
@@ -72,6 +73,37 @@ function readTestForm(form: FormData) {
   });
 }
 
+const attachmentFields = [
+  { file: "card", remove: "removeCard", label: "카드 이미지" },
+  { file: "banner", remove: "removeBanner", label: "홈 배너 이미지" },
+] as const;
+
+function readArtwork(form: FormData, input: admin.TestInput): { payload: admin.TestInput | FormData } | { error: string } {
+  const artwork = new FormData();
+  for (const slot of attachmentFields) {
+    const files = form.getAll(slot.file);
+    const removals = form.getAll(slot.remove);
+    if (files.length > 1 || removals.length > 1 || (files.length && removals.length)) {
+      return { error: `${slot.label} 변경은 한 번에 하나만 지정해 주세요.` };
+    }
+
+    const [file] = files;
+    if (file !== undefined) {
+      if (!(file instanceof File)) return { error: `${slot.label} 파일을 선택해 주세요.` };
+      const error = artworkFileError(file);
+      if (error) return { error: `${slot.label} · ${error}` };
+      artwork.set(slot.file, file);
+    }
+    if (removals[0] === "true") artwork.set(slot.remove, "true");
+  }
+
+  if (!artwork.has("card") && !artwork.has("banner") && !artwork.has("removeCard") && !artwork.has("removeBanner")) {
+    return { payload: input };
+  }
+  artwork.set("test", new Blob([JSON.stringify(input)], { type: "application/json" }), "test.json");
+  return { payload: artwork };
+}
+
 function refreshSite(slug?: string) {
   updateTag(cacheTags.tests);
   updateTag(cacheTags.categories);
@@ -87,7 +119,9 @@ export async function saveTest(originalSlug: string | null, _prev: FormState, fo
   const input: admin.TestInput = { ...rest, warnings: parseWarnings(warnings) };
   if (originalSlug) input.slug = originalSlug; // slug는 주소라 만든 뒤에는 바꾸지 않는다
 
-  const result = originalSlug ? await admin.updateTest(originalSlug, input) : await admin.createTest(input);
+  const artwork = readArtwork(form, input);
+  if ("error" in artwork) return artwork;
+  const result = originalSlug ? await admin.updateTest(originalSlug, artwork.payload) : await admin.createTest(artwork.payload);
   if (!result.ok) return { error: result.message };
   refreshSite(input.slug);
   redirect(`/admin/tests/${input.slug}?saved=1`);

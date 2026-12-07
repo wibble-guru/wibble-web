@@ -2,13 +2,16 @@ import { getRecommendations } from "@/lib/api/queries";
 import type { TestDetail } from "@/lib/api/schemas";
 import { formatCount } from "@/lib/format";
 import { absoluteUrl, testPath } from "@/lib/site";
+import { isArtworkPath } from "@/lib/test-artwork";
 import { PlayIcon } from "./icons";
 import { ShareButtons } from "./ShareButtons";
 import { SlideRail } from "./SlideRail";
 import { HorrorBadge, RAIL_THUMB_CENTER, RankRow, TestCard, TestThumb, WarningChips, isHorror } from "./TestBits";
 
 export function shareImageFor(test: TestDetail, override?: string | null) {
-  return absoluteUrl(override ?? test.shareImageUrl ?? test.thumbnailUrl ?? "/opengraph-image.jpg");
+  const source = override ?? test.shareImageUrl ?? test.thumbnailUrl ?? "/opengraph-image.jpg";
+  const url = absoluteUrl(source);
+  return isArtworkPath(source) ? { url } : { url, width: 1200, height: 630 };
 }
 
 /** 테스트 소개 + 공유 */
@@ -36,7 +39,7 @@ export function TestInfo({ test }: { test: TestDetail }) {
         url={absoluteUrl(testPath(test.slug))}
         title={test.title}
         description={test.description || "나도 해볼까?"}
-        imageUrl={shareImageFor(test)}
+        image={shareImageFor(test)}
       />
     </section>
   );

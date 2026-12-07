@@ -43,7 +43,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       title: `나는 ${result.title}!`,
       description: result.summary ? `${test.title} · ${result.summary}` : test.title,
       url: path,
-      images: [{ url: shareImageFor(test, result.imageUrl), width: 1200, height: 630 }],
+      images: [shareImageFor(test, result.imageUrl)],
     },
   };
 }
@@ -76,7 +76,7 @@ async function ResultView({ params, searchParams }: Pick<Props, "params" | "sear
               url={absoluteUrl(path)}
               title={`나는 ${result.title}!`}
               description={`${test.title} · 나랑 닮은 결과는?`}
-              imageUrl={shareImageFor(test, result.imageUrl)}
+              image={shareImageFor(test, result.imageUrl)}
             />
           </section>
           <div className="flex gap-3">

@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       title: test.title,
       description: test.description,
       url: path,
-      images: [{ url: shareImageFor(test), width: 1200, height: 630 }],
+      images: [shareImageFor(test)],
     },
   };
 }
