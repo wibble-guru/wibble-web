@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
-import type { Theme, Warning } from "@/lib/api/schemas";
+import type { Theme } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { isGameMessage, type HostMessage } from "@/lib/game-bridge";
 import { sharedResultPath } from "@/lib/shared-result";
@@ -15,28 +14,24 @@ type Props = {
   /** 아직 게임이 배포되지 않았으면 null → 준비 중 안내 */
   gameUrl: string | null;
   theme: Theme;
-  warnings: Warning[];
 };
 
 /**
  * 따로 호스팅된 게임을 iframe으로 띄우는 플레이어.
  * - 모바일: 화면 높이를 채움 / 데스크톱: 16:9 + 처음부터·전체화면 버튼
- * - 공포 테스트는 시작 전 경고를 보여주고, 동의하면 이 탭(세션)에서는 다시 묻지 않음
+ * - 공포 테스트는 게임을 띄울 때 이어폰 안내를 2초 보여주고 스르르 사라짐
  * - 게임이 보낸 결과를 받아 결과 페이지로 이동 (서버에 저장하지 않고 이번 판의 playId + 쿼리로)
  * - 결과를 보낸 판은 이 화면으로 돌아오면(다시하기·뒤로 가기) 새로 시작
  * - 화면이 열리면 방문, 게임을 띄우면(처음부터 포함) 실행을 Wibble API에 기록
  */
-export function GamePlayer({ slug, title, gameUrl, theme, warnings }: Props) {
+export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
   const horror = theme === "horror";
   const stageRef = useRef<HTMLDivElement>(null);
-  const consent = useHorrorConsent(slug);
   const [runId, setRunId] = useState(0);
   const fullscreen = useFullscreen(stageRef);
   const recordStart = usePlayTracking(slug);
 
-  // 공포 테스트: 동의 전에는 게임을 불러오지 않는다. (null = 아직 확인 전 / 서버 렌더)
-  const canPlay = gameUrl !== null && (!horror || consent === true);
-  const askConsent = gameUrl !== null && horror && consent === false;
+  const canPlay = gameUrl !== null;
 
   const restart = () => setRunId((n) => n + 1);
 
@@ -77,7 +72,7 @@ export function GamePlayer({ slug, title, gameUrl, theme, warnings }: Props) {
             <p className="text-body-s">곧 플레이할 수 있어요. 조금만 기다려 주세요!</p>
           </div>
         )}
-        {askConsent && <HorrorGate warnings={warnings} onAccept={() => grantHorrorConsent(slug)} />}
+        {canPlay && horror && <EarphoneNotice />}
         {fullscreen.active && (
           <button type="button" onClick={fullscreen.exit}
             className="absolute right-6 top-6 inline-flex h-10 items-center gap-1.5 rounded-lg bg-ink/80 pl-4 pr-[18px] text-label-l font-bold text-white backdrop-blur hover:bg-ink">
@@ -109,7 +104,7 @@ export function GamePlayer({ slug, title, gameUrl, theme, warnings }: Props) {
 
 /* ---------- iframe + postMessage 연동 ---------- */
 
-type FrameProps = Omit<Props, "warnings" | "gameUrl"> & { gameUrl: string; onStart: () => string; onResult: () => void };
+type FrameProps = Omit<Props, "gameUrl"> & { gameUrl: string; onStart: () => string; onResult: () => void };
 
 function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -199,80 +194,49 @@ function usePlayTracking(slug: string) {
   }, [ensureVisit, slug]);
 }
 
-/* ---------- 공포 경고 ---------- */
+/* ---------- 이어폰 안내 ---------- */
 
-function HorrorGate({ warnings, onAccept }: { warnings: Warning[]; onAccept: () => void }) {
+const NOTICE_SHOW_MS = 2000;
+const NOTICE_FADE_MS = 700;
+
+/**
+ * 게임 위에 2초 떠 있다가 어둠 속으로 스르르 사라지는 안내. 누르면 바로 사라진다. 게임은 뒤에서 그대로 불러온다.
+ * 꺼질 듯한 형광등처럼 깜빡이고 글자가 가끔 붉게 어긋난다 (움직임 줄이기 설정이면 멈춘 채로 보여 준다).
+ */
+function EarphoneNotice() {
+  const [stage, setStage] = useState<"show" | "fade" | "gone">("show");
+
+  useEffect(() => {
+    if (stage === "gone") return;
+    const t = window.setTimeout(() => setStage(stage === "show" ? "fade" : "gone"), stage === "show" ? NOTICE_SHOW_MS : NOTICE_FADE_MS);
+    return () => window.clearTimeout(t);
+  }, [stage]);
+
+  if (stage === "gone") return null;
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="horror-gate-title"
-      className="fixed inset-0 z-50 flex items-end bg-night-950/55 md:absolute md:items-center md:justify-center">
-      <div className="flex w-full flex-col gap-4 rounded-t-xl bg-surface px-5 pb-[calc(28px+env(safe-area-inset-bottom))] pt-3 text-ink md:max-w-[440px] md:rounded-xl md:p-8">
-        <span aria-hidden className="h-1 w-10 self-center rounded-full bg-line md:hidden" />
-        <span aria-hidden className="grid size-14 place-items-center rounded-xl bg-warn-bg text-[28px]">🕯️</span>
-        <div className="flex flex-col gap-2">
-          <h2 id="horror-gate-title" className="text-title-3">조금 무서운 테스트예요</h2>
-          <p className="text-body-s text-ink-2">
-            어두운 분위기와 갑자기 놀라는 장면이 있어요. 무서운 걸 잘 못 본다면 다른 테스트를 추천해요.
-          </p>
-        </div>
-        {warnings.length > 0 && (
-          <ul className="flex flex-wrap gap-1.5">
-            {warnings.map((w) => (
-              <li key={w.label} className="inline-flex h-7 items-center gap-1 rounded-sm bg-warn-bg px-2.5 text-caption font-bold text-warn-fg">
-                {w.emoji && <span aria-hidden>{w.emoji}</span>}{w.label}
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="mt-1 flex flex-col gap-2">
-          <button type="button" onClick={onAccept} autoFocus
-            className="h-[52px] rounded-lg bg-ink text-subtitle text-white hover:bg-ink-2">
-            그래도 할래요
-          </button>
-          <Link href="/tests" className="grid h-[52px] place-items-center rounded-lg bg-brand-50 text-subtitle text-brand-600">
-            다른 테스트 볼래요
-          </Link>
-        </div>
+    <div role="dialog" aria-modal="true" aria-labelledby="earphone-notice-title" onClick={() => setStage("fade")}
+      style={{
+        transitionDuration: `${NOTICE_FADE_MS}ms`,
+        backgroundImage:
+          "radial-gradient(ellipse at center, transparent 0%, rgb(0 0 0 / 0.85) 75%), radial-gradient(circle at 50% 110%, rgb(201 54 63 / 0.22) 0%, transparent 55%)",
+      }}
+      className={cx(
+        "absolute inset-0 z-50 grid place-items-center bg-night-950/95 px-6 text-center transition-opacity ease-in",
+        stage === "fade" && "pointer-events-none opacity-0",
+      )}>
+      <div className="flex flex-col items-center gap-5 animate-notice-flicker motion-reduce:animate-none">
+        <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round"
+          className="size-12 text-mist-2 drop-shadow-[0_0_12px_rgb(201_54_63/0.45)]">
+          <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
+          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+        </svg>
+        <h2 id="earphone-notice-title" style={{ fontFamily: "var(--font-t-song-myung), serif" }}
+          className="text-[26px] leading-tight tracking-[0.12em] text-mist animate-notice-glitch motion-reduce:animate-none md:text-[32px]">
+          이어폰을 착용해 주세요
+        </h2>
       </div>
     </div>
   );
-}
-
-/* ---------- 공포 동의 저장 (탭 세션 동안 유지) ---------- */
-
-const CONSENT_EVENT = "wibble:horror-consent";
-const consentKey = (slug: string) => `wibble:horror-ok:${slug}`;
-const memoryConsent = new Set<string>(); // sessionStorage를 못 쓰는 환경 대비
-
-function readConsent(slug: string) {
-  if (memoryConsent.has(slug)) return true;
-  try {
-    return window.sessionStorage.getItem(consentKey(slug)) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function grantHorrorConsent(slug: string) {
-  memoryConsent.add(slug);
-  try {
-    window.sessionStorage.setItem(consentKey(slug), "1");
-  } catch {
-    /* 저장이 막혀 있어도 이번 화면에서는 memoryConsent로 동작 */
-  }
-  window.dispatchEvent(new Event(CONSENT_EVENT));
-}
-
-function subscribeConsent(onChange: () => void) {
-  window.addEventListener(CONSENT_EVENT, onChange);
-  window.addEventListener("storage", onChange);
-  return () => {
-    window.removeEventListener(CONSENT_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
-  };
-}
-
-function useHorrorConsent(slug: string): boolean | null {
-  return useSyncExternalStore(subscribeConsent, () => readConsent(slug), () => null);
 }
 
 /* ---------- 전체화면 ---------- */

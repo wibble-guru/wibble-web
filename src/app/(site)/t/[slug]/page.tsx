@@ -52,7 +52,7 @@ async function TestView({ params }: Pick<Props, "params">) {
       />
       <main className="container-page flex flex-col gap-6 max-md:px-3 md:mt-10">
         <h1 className="sr-only">{test.title}</h1>
-        <GamePlayer slug={test.slug} title={test.title} gameUrl={test.gameUrl} theme={test.theme} warnings={test.warnings} />
+        <GamePlayer slug={test.slug} title={test.title} gameUrl={test.gameUrl} theme={test.theme} />
         <div className="grid items-start gap-4 md:grid-cols-2 md:gap-5">
           <TestInfo test={test} />
           <Suspense fallback={<RowListSkeleton count={3} />}>

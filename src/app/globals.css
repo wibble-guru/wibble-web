@@ -106,6 +106,21 @@
   --text-micro: 11px;
   --text-micro--line-height: 1.35;
   --text-micro--font-weight: 500;
+
+  /* 이어폰 안내: 꺼질 듯한 형광등처럼 깜빡이고, 글자가 가끔 붉게 어긋난다 */
+  --animate-notice-flicker: notice-flicker 2.2s linear infinite;
+  --animate-notice-glitch: notice-glitch 2.2s steps(1) infinite;
+  @keyframes notice-flicker {
+    0%, 18%, 22%, 25%, 53%, 57%, 100% { opacity: 1; }
+    20%, 24%, 55% { opacity: 0.25; }
+    70% { opacity: 0.85; }
+  }
+  @keyframes notice-glitch {
+    0%, 40%, 46%, 80%, 84%, 100% { text-shadow: none; transform: none; }
+    41% { text-shadow: -2px 0 rgb(201 54 63 / 0.8), 2px 0 rgb(120 200 220 / 0.35); transform: translateX(1px); }
+    43% { text-shadow: 2px 0 rgb(201 54 63 / 0.8), -1px 0 rgb(120 200 220 / 0.35); transform: translateX(-1px) skewX(-4deg); }
+    81% { text-shadow: -3px 0 rgb(201 54 63 / 0.7); transform: translateX(-2px); }
+  }
 }
 
 body {
