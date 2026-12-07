@@ -55,6 +55,11 @@ export async function getTests(query: TestListQuery = {}) {
   return cachedGetTests(query);
 }
 
+export async function getHomeRanking(query: TestListQuery) {
+  await requestTimeOnlyDuringBuild();
+  return cachedHomeRanking(query);
+}
+
 export async function getInitialFeaturedTests(): Promise<TestSummary[] | null> {
   return getPublicApiOrigin() ? cachedFeaturedTests("initial") : null;
 }
@@ -99,6 +104,24 @@ async function cachedGetTests(query: TestListQuery = {}) {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.tests);
+  return fetchTestList(query);
+}
+
+async function cachedHomeRanking(query: TestListQuery) {
+  "use cache";
+  cacheTag(cacheTags.tests);
+  try {
+    const tests = await fetchTestList(query);
+    cacheLife("hours");
+    return tests;
+  } catch (error) {
+    if (!(error instanceof ApiRequestError || error instanceof ApiContractError)) throw error;
+    cacheLife("seconds");
+    return null;
+  }
+}
+
+async function fetchTestList(query: TestListQuery) {
   const sort = SORT_PARAMS[query.sort ?? "new"];
   return fetchTests({ ...sort, category: query.category, size: query.limit ?? 20 });
 }

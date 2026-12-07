@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { getPublicApiOrigin } from "@/lib/api/client";
-import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
+import { getCategories, getHomeRanking, type TestSort } from "@/lib/api/queries";
 import type { TestSummary } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { HeroSlide, TestPoster } from "./Poster";
 import { SlideRail } from "./SlideRail";
+import { PosterGridSkeleton, PosterRailSkeleton } from "./Skeletons";
 
 const HOME_ARTWORK = new Map<string, {
   shadeColor: string;
@@ -62,7 +63,8 @@ export function Hero({ featured }: { featured: TestSummary[] }) {
 /* ---------- 이번 주 인기 TOP: 모바일 가로 스크롤 → PC 5열 ---------- */
 
 export async function WeeklyTop() {
-  const tests = await getTests({ sort: "popular", limit: 10 });
+  const tests = await getHomeRanking({ sort: "popular", limit: 10 });
+  if (tests === null) return <PosterRailSkeleton />;
   if (!tests.length) return null;
   return (
     <SlideRail label="이번 주 인기 테스트" arrowTop={140}
@@ -79,7 +81,8 @@ export async function WeeklyTop() {
 /* ---------- 역대 인기 TOP: 모바일 2열 6개 → PC 4열 8개 ---------- */
 
 export async function AllTimeTop() {
-  const tests = await getTests({ sort: "all-time", limit: 8 });
+  const tests = await getHomeRanking({ sort: "all-time", limit: 8 });
+  if (tests === null) return <PosterGridSkeleton />;
   if (!tests.length) return null;
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
