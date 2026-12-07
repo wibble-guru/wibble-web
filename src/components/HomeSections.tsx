@@ -20,7 +20,7 @@ const HOME_ARTWORK = new Map<string, {
   }],
 ]);
 
-function bannerFor(test: TestSummary) {
+function bannerFor(test: TestSummary, priority: boolean) {
   const localArtwork = HOME_ARTWORK.get(test.slug);
   const useLocal = localArtwork && (!test.thumbnailUrl || isArtworkPath(test.thumbnailUrl));
   const artwork = test.bannerImageUrl || useLocal ? localArtwork : undefined;
@@ -28,7 +28,9 @@ function bannerFor(test: TestSummary) {
   const uploaded = isArtworkPath(imageUrl, test.slug);
   // 공개 API만 브라우저에서 바로 읽는다. 내부 API 주소는 사이트 프록시 뒤에 둔다.
   const origin = getPublicApiOrigin();
-  const src = uploaded && origin ? `${origin}${imageUrl}` : imageUrl;
+  const src = uploaded && origin
+    ? `${origin}${imageUrl}${priority ? "?variant=home" : ""}`
+    : imageUrl;
 
   return {
     test: { ...test, thumbnailUrl: src, shadeColor: test.shadeColor ?? artwork?.shadeColor },
@@ -40,8 +42,7 @@ function bannerFor(test: TestSummary) {
 
 /* ---------- 오늘의 테스트: 배너 슬라이드 (featured) ---------- */
 
-export async function Hero() {
-  const featured = await getTests({ featured: true, limit: 5 });
+export function Hero({ featured }: { featured: TestSummary[] }) {
   if (!featured.length) return null;
   return (
     <SlideRail label="오늘의 테스트" arrows="hover" counter
@@ -50,7 +51,7 @@ export async function Hero() {
       {featured.map((t, i) => {
         return (
           <li key={t.slug} className="h-[196px] w-full shrink-0 snap-start md:h-[340px]">
-            <HeroSlide {...bannerFor(t)} priority={i === 0} />
+            <HeroSlide {...bannerFor(t, i === 0)} priority={i === 0} />
           </li>
         );
       })}
