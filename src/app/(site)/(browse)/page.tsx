@@ -3,15 +3,24 @@ import { AllTimeTop, Hero, WeeklyTop } from "@/components/HomeSections";
 import { HeroSkeleton, PosterGridSkeleton, PosterRailSkeleton } from "@/components/Skeletons";
 import { SectionHeader } from "@/components/TestBits";
 import { getPublicApiOrigin } from "@/lib/api/client";
+import { getInitialFeaturedTests, retryFeaturedTests } from "@/lib/api/queries";
 
-export default function HomePage() {
+async function RetryingHero() {
+  const featured = await retryFeaturedTests();
+  return featured === null ? <HeroSkeleton /> : <Hero featured={featured} />;
+}
+
+export default async function HomePage() {
   const artworkOrigin = getPublicApiOrigin();
+  const featured = await getInitialFeaturedTests();
   return (
     <div className="flex flex-col gap-7 pt-1 md:gap-14 md:pt-0">
       {artworkOrigin && <link rel="preconnect" href={artworkOrigin} />}
-      <Suspense fallback={<HeroSkeleton />}>
-        <Hero />
-      </Suspense>
+      {featured === null ? (
+        <Suspense fallback={<HeroSkeleton />}>
+          <RetryingHero />
+        </Suspense>
+      ) : <Hero featured={featured} />}
 
       <section className="flex flex-col gap-3.5 md:gap-5">
         <SectionHeader title="이번 주 인기 TOP" href="/tests?sort=popular" />

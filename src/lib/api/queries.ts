@@ -30,7 +30,6 @@ export type TestSort = "new" | "popular" | "all-time";
 export type TestListQuery = {
   category?: string;
   sort?: TestSort;
-  featured?: boolean;
   limit?: number;
 };
 
@@ -52,8 +51,46 @@ async function cachedGetCategories() {
 }
 
 export async function getTests(query: TestListQuery = {}) {
-  if (!query.featured || !getPublicApiOrigin()) await requestTimeOnlyDuringBuild();
+  await requestTimeOnlyDuringBuild();
   return cachedGetTests(query);
+}
+
+export async function getHomeRanking(query: TestListQuery) {
+  await requestTimeOnlyDuringBuild();
+  return cachedHomeRanking(query);
+}
+
+export async function getInitialFeaturedTests(): Promise<TestSummary[] | null> {
+  return getPublicApiOrigin() ? cachedFeaturedTests("initial") : null;
+}
+
+export async function retryFeaturedTests(): Promise<TestSummary[] | null> {
+  await connection();
+  return cachedFeaturedTests("request");
+}
+
+async function cachedFeaturedTests(phase: "initial" | "request") {
+  "use cache";
+  cacheTag(cacheTags.tests);
+  try {
+    const tests = await fetchFeaturedTests();
+    cacheLife("hours");
+    return tests;
+  } catch (error) {
+    if (!(error instanceof ApiRequestError || error instanceof ApiContractError)) throw error;
+    // Cache Components requires a five-minute expiry to keep the retry shell prerenderable.
+    // Request-time retries use a separate entry so they can recover before the shell refreshes.
+    if (phase === "initial") cacheLife({ stale: 30, revalidate: 30, expire: 300 });
+    else cacheLife("seconds");
+    return null;
+  }
+}
+
+async function fetchFeaturedTests() {
+  const { items } = await apiGet(TESTS, ApiTestPageSchema, { sort: "latest", size: SCAN_SIZE, page: 0 });
+  // Use the latest tests when the catalog has no featured selection.
+  const featured = items.filter((test) => test.featured);
+  return (featured.length ? featured : items).slice(0, 5).map(toTestSummary);
 }
 
 /** new → 최신순, popular → 이번 주 인기, all-time → 누적 인기 */
@@ -67,21 +104,24 @@ async function cachedGetTests(query: TestListQuery = {}) {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.tests);
-  if (query.featured) {
-    try {
-      const { items } = await apiGet(TESTS, ApiTestPageSchema, { sort: "latest", size: SCAN_SIZE, page: 0 });
-      // 어드민에서 featured로 고른 테스트가 있으면 그것만, 없으면 최신순
-      const picked = items.some((t) => t.featured) ? items.filter((t) => t.featured) : items;
-      return picked.slice(0, query.limit ?? 5).map(toTestSummary);
-    } catch (error) {
-      if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD && (error instanceof ApiRequestError || error instanceof ApiContractError)) {
-        // 짧은 캐시는 정적 셸에서 제외된다. API 장애로 빈 배너가 배포본에 고정되는 것을 막는다.
-        cacheLife("seconds");
-        return [];
-      }
-      throw error;
-    }
+  return fetchTestList(query);
+}
+
+async function cachedHomeRanking(query: TestListQuery) {
+  "use cache";
+  cacheTag(cacheTags.tests);
+  try {
+    const tests = await fetchTestList(query);
+    cacheLife("hours");
+    return tests;
+  } catch (error) {
+    if (!(error instanceof ApiRequestError || error instanceof ApiContractError)) throw error;
+    cacheLife("seconds");
+    return null;
   }
+}
+
+async function fetchTestList(query: TestListQuery) {
   const sort = SORT_PARAMS[query.sort ?? "new"];
   return fetchTests({ ...sort, category: query.category, size: query.limit ?? 20 });
 }

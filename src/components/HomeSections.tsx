@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { getPublicApiOrigin } from "@/lib/api/client";
-import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
+import { getCategories, getHomeRanking, type TestSort } from "@/lib/api/queries";
 import type { TestSummary } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { HeroSlide, TestPoster } from "./Poster";
 import { SlideRail } from "./SlideRail";
+import { PosterGridSkeleton, PosterRailSkeleton } from "./Skeletons";
 
 const HOME_ARTWORK = new Map<string, {
   shadeColor: string;
@@ -20,7 +21,7 @@ const HOME_ARTWORK = new Map<string, {
   }],
 ]);
 
-function bannerFor(test: TestSummary) {
+function bannerFor(test: TestSummary, priority: boolean) {
   const localArtwork = HOME_ARTWORK.get(test.slug);
   const useLocal = localArtwork && (!test.thumbnailUrl || isArtworkPath(test.thumbnailUrl));
   const artwork = test.bannerImageUrl || useLocal ? localArtwork : undefined;
@@ -28,7 +29,9 @@ function bannerFor(test: TestSummary) {
   const uploaded = isArtworkPath(imageUrl, test.slug);
   // 공개 API만 브라우저에서 바로 읽는다. 내부 API 주소는 사이트 프록시 뒤에 둔다.
   const origin = getPublicApiOrigin();
-  const src = uploaded && origin ? `${origin}${imageUrl}` : imageUrl;
+  const src = uploaded && origin
+    ? `${origin}${imageUrl}${priority ? "?variant=home" : ""}`
+    : imageUrl;
 
   return {
     test: { ...test, thumbnailUrl: src, shadeColor: test.shadeColor ?? artwork?.shadeColor },
@@ -40,8 +43,7 @@ function bannerFor(test: TestSummary) {
 
 /* ---------- 오늘의 테스트: 배너 슬라이드 (featured) ---------- */
 
-export async function Hero() {
-  const featured = await getTests({ featured: true, limit: 5 });
+export function Hero({ featured }: { featured: TestSummary[] }) {
   if (!featured.length) return null;
   return (
     <SlideRail label="오늘의 테스트" arrows="hover" counter
@@ -50,7 +52,7 @@ export async function Hero() {
       {featured.map((t, i) => {
         return (
           <li key={t.slug} className="h-[196px] w-full shrink-0 snap-start md:h-[340px]">
-            <HeroSlide {...bannerFor(t)} priority={i === 0} />
+            <HeroSlide {...bannerFor(t, i === 0)} priority={i === 0} />
           </li>
         );
       })}
@@ -61,7 +63,8 @@ export async function Hero() {
 /* ---------- 이번 주 인기 TOP: 모바일 가로 스크롤 → PC 5열 ---------- */
 
 export async function WeeklyTop() {
-  const tests = await getTests({ sort: "popular", limit: 10 });
+  const tests = await getHomeRanking({ sort: "popular", limit: 10 });
+  if (tests === null) return <PosterRailSkeleton />;
   if (!tests.length) return null;
   return (
     <SlideRail label="이번 주 인기 테스트" arrowTop={140}
@@ -78,7 +81,8 @@ export async function WeeklyTop() {
 /* ---------- 역대 인기 TOP: 모바일 2열 6개 → PC 4열 8개 ---------- */
 
 export async function AllTimeTop() {
-  const tests = await getTests({ sort: "all-time", limit: 8 });
+  const tests = await getHomeRanking({ sort: "all-time", limit: 8 });
+  if (tests === null) return <PosterGridSkeleton />;
   if (!tests.length) return null;
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
