@@ -9,6 +9,15 @@ const suit = localFont({
   weight: "100 900",
   display: "swap",
   variable: "--font-suit",
+  preload: false,
+});
+
+const suitCommon = localFont({
+  src: "./fonts/Wibble-Common-Variable.woff2",
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-suit-common",
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {
@@ -28,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${suit.variable} ${titleFontVariables} h-full antialiased`}>
+    <html lang="ko" className={`${suitCommon.variable} ${suit.variable} ${titleFontVariables} h-full antialiased`}>
       <body className="flex min-h-full flex-col font-sans">{children}</body>
     </html>
   );
