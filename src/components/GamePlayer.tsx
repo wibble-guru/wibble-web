@@ -35,6 +35,13 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
 
   const restart = () => setRunId((n) => n + 1);
 
+  // 전체화면 버튼에 포커스가 남아 있으면 스페이스·엔터가 버튼을 다시 누르므로, 키 입력이 게임으로 가게 iframe에 포커스를 옮긴다.
+  // 전환이 끝나길 기다리지 않는다 (전체화면 요청이 끝나지 않는 환경이 있고, 포커스는 전환 뒤에도 iframe에 남는다).
+  const enterFullscreen = () => {
+    fullscreen.enter();
+    stageRef.current?.querySelector("iframe")?.focus();
+  };
+
   // Next가 떠난 페이지를 <Activity>로 숨겨 두었다가 그대로 되살리므로, 결과를 보낸 iframe은
   // "결과 페이지로 이동하는 중…"에 멈춘 채 돌아온다. 다시 보일 때(레이아웃 이펙트가 다시 붙을 때)
   // 끝난 판이면 그리기 전에 새 판으로 바꾼다. 게임 도중에 떠났다 오면 진행 상황은 그대로 둔다.
@@ -91,7 +98,7 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
             <RestartIcon size={18} /> 처음부터
           </button>
           {fullscreen.supported && (
-            <button type="button" onClick={fullscreen.enter} disabled={!canPlay}
+            <button type="button" onClick={enterFullscreen} disabled={!canPlay}
               className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary pl-4 pr-[18px] text-label-l font-bold text-white hover:bg-brand-600 disabled:opacity-40">
               <MaximizeIcon size={18} /> 전체화면
             </button>

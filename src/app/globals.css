@@ -123,6 +123,12 @@
   }
 }
 
+/* 맨 위/아래에서 계속 스크롤해도 고무줄 효과로 빈 배경이 보이지 않게 */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-ink);
