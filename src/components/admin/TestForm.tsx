@@ -5,13 +5,15 @@ import { saveTest, type FormState } from "@/lib/admin/actions";
 import type { AdminCategory, AdminTest } from "@/lib/admin/api";
 import { thumbnailColors, type TestSummary, type ThumbnailColor, type TitleFont } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
+import { bannerShades, editedBannerColor, gradientColor, initialBannerColor } from "@/lib/gradients";
 import { bannerArtwork, bannerGradientEnabled } from "@/lib/home-artwork";
 import { adminArtworkPreview } from "@/lib/test-artwork";
 import { durationLabel } from "@/lib/test-duration";
-import { titleFontKeys } from "@/lib/title-fonts";
+import { TITLE_FONTS, titleFontGroups, titleFontStyle } from "@/lib/title-fonts";
 import { BannerGradient, shadeFor, TestPoster } from "../Poster";
 import { ArtworkField, attachmentPreview, initialArtworkEdit } from "./ArtworkField";
 import { GamePreview } from "./GamePreview";
+import { GradientField } from "./GradientField";
 import { Field, Notice, Panel, buttonClass, inputClass } from "./ui";
 
 const COLOR_LABELS: Record<ThumbnailColor, string> = {
@@ -32,7 +34,6 @@ function previewOf(form: FormData, categories: AdminCategory[]): TestSummary & {
   const selectedCategories = categories.filter((c) => picked.includes(c.slug));
   const color = str(form, "thumbnailColor") as ThumbnailColor | "";
   const font = str(form, "titleFont") as TitleFont | "";
-  const shade = str(form, "shadeColor");
   return {
     slug: str(form, "slug") || "preview",
     title: str(form, "title") || "제목",
@@ -48,7 +49,6 @@ function previewOf(form: FormData, categories: AdminCategory[]): TestSummary & {
     posterTitle: String(form.get("posterTitle") ?? "").replace(/\r\n/g, "\n").trim() || null,
     titleFont: font || null,
     genres: selectedCategories.map((c) => c.name),
-    shadeColor: /^#[0-9a-fA-F]{6}$/.test(shade) ? shade : null,
     gameUrl: str(form, "gameUrl"),
   };
 }
@@ -59,7 +59,7 @@ function initialForm(test: AdminTest | null) {
   const entries: [string, string | null | undefined][] = [
     ["slug", test.slug], ["title", test.title], ["description", test.description], ["emoji", test.emoji],
     ["thumbnailColor", test.thumbnailColor], ["posterTitle", test.posterTitle], ["titleFont", test.titleFont],
-    ["shadeColor", test.shadeColor], ["gameUrl", test.gameUrl],
+    ["gameUrl", test.gameUrl],
   ];
   for (const [k, v] of entries) if (v) form.set(k, v);
   const cats = test.categories?.length ? test.categories : test.category ? [test.category] : [];
@@ -75,7 +75,13 @@ export function TestForm({ test, categories }: Props) {
   const [card, setCard] = useState(initialArtworkEdit);
   const [banner, setBanner] = useState(initialArtworkEdit);
   const slug = test?.slug ?? "";
-  const [gradient, setGradient] = useState(() => bannerGradientEnabled(slug, test?.bannerGradient));
+  const [cardGradient, setCardGradient] = useState({
+    enabled: test?.cardGradient ?? true, color: test?.shadeColor ?? "",
+  });
+  const [bannerGradient, setBannerGradient] = useState({
+    enabled: bannerGradientEnabled(slug, test?.bannerGradient),
+    color: initialBannerColor(test),
+  });
   const savedCard = adminArtworkPreview(test?.cardImagePath, slug, "card");
   const savedBanner = adminArtworkPreview(test?.bannerImagePath, slug, "banner");
   const cardPreview = attachmentPreview(card, savedCard) ?? (thumbnailUrl || null);
@@ -84,7 +90,10 @@ export function TestForm({ test, categories }: Props) {
     attachmentPreview(card, test?.cardImagePath ?? null) ?? (thumbnailUrl || null));
   const bannerPreview = artwork.imageUrl === test?.bannerImagePath && savedBanner ? savedBanner
     : artwork.imageUrl === test?.cardImagePath && savedCard ? savedCard : artwork.imageUrl;
-  const bannerShade = shadeFor({ ...preview, thumbnailUrl: bannerPreview, shadeColor: preview.shadeColor ?? artwork.shadeColor });
+  const cardDefault = shadeFor({ ...preview, thumbnailUrl: cardPreview });
+  const bannerDefault = shadeFor({ ...preview, thumbnailUrl: bannerPreview, shadeColor: artwork.shadeColor });
+  const bannerColor = editedBannerColor(test, cardGradient.color, bannerGradient.color);
+  const shades = bannerShades(artwork, bannerColor, test?.shadeColor);
   const artworkBlocked = card.checking || banner.checking || Boolean(card.error || banner.error);
 
   const testCategories = new Set(
@@ -168,16 +177,15 @@ export function TestForm({ test, categories }: Props) {
 
         <Panel title="꾸밈">
           <div className="grid gap-4 md:grid-cols-2">
-            <ArtworkField label="카드 이미지" edit={card} onChange={setCard} hasAttachment={Boolean(savedCard)} disabled={pending} />
+            <div className="flex min-w-0 flex-col gap-3">
+              <ArtworkField label="카드 이미지" edit={card} onChange={setCard} hasAttachment={Boolean(savedCard)} disabled={pending} />
+              <GradientField slot="card" value={cardGradient} defaultColor={cardDefault} onChange={setCardGradient} disabled={pending} />
+              <input type="hidden" name="shadeColor" value={cardGradient.color} />
+            </div>
             <div className="flex min-w-0 flex-col gap-3">
               <ArtworkField label="홈 배너 이미지" edit={banner} onChange={setBanner} hasAttachment={Boolean(savedBanner)} disabled={pending} />
-              <label className="flex cursor-pointer items-center gap-2 text-body-s">
-                <input type="checkbox" checked={gradient} disabled={pending} onChange={(e) => setGradient(e.target.checked)}
-                  className="accent-primary" />
-                홈 배너 그라데이션
-              </label>
-              <input type="hidden" name="bannerGradient" value={String(gradient)} />
-              <p className="text-caption text-ink-3">끄면 배너 이미지가 원래 색으로 표시돼요. 카드에는 영향을 주지 않아요.</p>
+              <GradientField slot="banner" value={bannerGradient} defaultColor={bannerDefault} onChange={setBannerGradient} disabled={pending} />
+              {bannerColor !== undefined && <input type="hidden" name="bannerShadeColor" value={bannerColor} />}
             </div>
             <Field label="썸네일 이미지 주소" hint="카드 파일이 없을 때 쓰는 주소예요.">
               <input name="thumbnailUrl" type="url" value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} placeholder="https://" className={inputClass} />
@@ -197,15 +205,21 @@ export function TestForm({ test, categories }: Props) {
             <Field label="포스터 제목" hint="줄을 바꾸면 포스터에서도 그 자리에서 나뉘어요. 비우면 제목">
               <textarea name="posterTitle" defaultValue={test?.posterTitle ?? ""} rows={2} className={inputClass} />
             </Field>
-            <Field label="제목 글꼴">
-              <select name="titleFont" defaultValue={test?.titleFont ?? ""} className={inputClass}>
-                <option value="">기본 (SUIT 굵게)</option>
-                {titleFontKeys.map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </Field>
-            <Field label="포스터 그림자 색" hint="#rrggbb. 이미지 썸네일이면 꼭 넣어 주세요">
-              <input name="shadeColor" defaultValue={test?.shadeColor ?? ""} placeholder="#1a2030" pattern="#[0-9a-fA-F]{6}" className={inputClass} />
-            </Field>
+            <div className="flex min-w-0 flex-col gap-2">
+              <Field label="제목 글꼴">
+                <select name="titleFont" defaultValue={test?.titleFont ?? ""} className={inputClass}>
+                  <option value="">기본 (SUIT 굵게)</option>
+                  {titleFontGroups.map(({ group, keys }) => (
+                    <optgroup key={group} label={group}>
+                      {keys.map((key) => <option key={key} value={key}>{TITLE_FONTS[key].label}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+              </Field>
+              <p className="poster-title truncate text-ink" style={titleFontStyle(preview.titleFont)}>
+                {preview.posterTitle || preview.title}
+              </p>
+            </div>
           </div>
           <Field label="공포 경고" hint="한 줄에 하나. 앞에 이모지를 붙일 수 있어요. 예: 😱 깜짝 놀라는 장면">
             <textarea name="warnings" defaultValue={warningsText} rows={3} className={inputClass} />
@@ -216,16 +230,18 @@ export function TestForm({ test, categories }: Props) {
       <div className="flex flex-col gap-4 lg:sticky lg:top-20">
         <Panel title="포스터 미리보기">
           <div aria-hidden inert className="mx-auto w-[220px]">
-            <TestPoster test={{ ...preview, thumbnailUrl: cardPreview, durationLabel: durationLabel(minutes) }} sizes="220px" className="h-[330px]" preview />
+            <TestPoster test={{ ...preview, thumbnailUrl: cardPreview, durationLabel: durationLabel(minutes),
+              cardGradient: cardGradient.enabled,
+              shadeColor: gradientColor(cardGradient.color) }} sizes="220px" className="h-[330px]" preview />
           </div>
         </Panel>
         {bannerPreview && (
           <Panel title="홈 배너 이미지 미리보기">
             <div className="relative aspect-[358/196] overflow-hidden rounded-lg md:aspect-[1200/340]"
-              style={{ "--shade": bannerShade } as CSSProperties}>
+              style={{ "--shade": shades.shadeColor ?? bannerDefault } as CSSProperties}>
               {/* eslint-disable-next-line @next/next/no-img-element -- 로컬 파일과 관리자 인증이 필요한 이미지는 브라우저가 직접 읽는다 */}
               <img src={bannerPreview} alt="홈 배너 이미지" className={cx("size-full object-cover", artwork.imageClassName)} />
-              {gradient && <BannerGradient leftShade={artwork.leftShade} />}
+              {bannerGradient.enabled && <BannerGradient leftShade={shades.leftShade} />}
             </div>
           </Panel>
         )}

@@ -5,6 +5,8 @@ import { ID_PATTERN } from "@/lib/ids";
 import { durationLabel } from "@/lib/test-duration";
 import { isArtworkPath } from "@/lib/test-artwork";
 import {
+  BannerShadeColorSchema,
+  HexColorSchema,
   ThumbnailColorSchema,
   TitleFontSchema,
   WarningSchema,
@@ -37,16 +39,18 @@ export const ApiTestSchema = z.object({
   cardImagePath: optionalText,
   bannerImagePath: optionalText,
   bannerGradient: z.boolean().nullish().catch(null),
+  cardGradient: z.boolean().nullish().catch(null),
+  bannerShadeColor: BannerShadeColorSchema.nullish().catch(null),
   /** 아직 게임이 배포되지 않은 테스트는 null */
   gameUrl: z.url({ protocol: /^https?$/ }).nullish().catch(null),
   category: ApiCategorySchema.nullish().catch(null),
   categories: z.array(ApiCategorySchema).nullish().catch(null),
-  // ↓ 꾸밈 값 (docs/admin-api.md). 지금 서버는 보내지 않는다
+  // 꾸밈 값 (docs/admin-api.md)
   emoji: optionalText,
   thumbnailColor: ThumbnailColorSchema.nullish().catch(null),
   posterTitle: optionalText,
   titleFont: TitleFontSchema.nullish().catch(null),
-  shadeColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).nullish().catch(null),
+  shadeColor: HexColorSchema.nullish().catch(null),
   durationMinutes: z.number().positive().nullish().catch(null),
   shareImageUrl: z.url().nullish().catch(null),
   warnings: z.array(WarningSchema).nullish().catch(null),
@@ -106,6 +110,8 @@ export function toTestSummary(t: ApiTest): TestSummary {
     thumbnailUrl: isArtworkPath(t.cardImagePath, t.slug, "card") ? t.cardImagePath : t.thumbnailUrl ?? null,
     bannerImageUrl: isArtworkPath(t.bannerImagePath, t.slug, "banner") ? t.bannerImagePath : null,
     bannerGradient: t.bannerGradient,
+    cardGradient: t.cardGradient,
+    bannerShadeColor: t.bannerShadeColor,
     thumbnailColor: t.thumbnailColor ?? colorFor(t.slug),
     theme: horror ? "horror" : "default",
     playCount: t.playCount ?? 0,
