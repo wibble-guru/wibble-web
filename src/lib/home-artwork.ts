@@ -19,3 +19,52 @@ export function homeArtworkSource(origin: string | undefined, path: unknown, slu
     srcSet: widths.map((width) => `${url(width)} ${width}w`).join(", "),
   };
 }
+
+const HOME_ARTWORK = new Map<string, {
+  shadeColor: string;
+  bannerImageClassName: string;
+  bannerLeftShade?: string;
+}>([
+  ["12-minute-confession", { shadeColor: "#251710", bannerImageClassName: "object-[70%_center] md:object-top" }],
+  ["midnight-store", {
+    shadeColor: "#0b1b1e",
+    bannerImageClassName: "object-[82%_center] md:object-[center_30%]",
+    bannerLeftShade: "rgb(30 46 50 / 55%)",
+  }],
+]);
+
+// 이 포스터에 맞는 가로 원본을 사용하되, 새로 올린 배너를 우선한다.
+const PREVIOUS_PROTOCOL_ZERO_BANNER =
+  "/api/psychology-tests/protocol-zero/artwork/banner/8c11ad9088a3beb11989ee8428883730e98766a493759db0ff0424c4087db358";
+const PROTOCOL_ZERO_POSTER =
+  "/api/psychology-tests/protocol-zero/artwork/card/97febe70711480adf0739b784d4bc02df3e36ec45277f748704a4beb40fde970";
+
+export function bannerGradientEnabled(slug: string, setting?: boolean | null) {
+  return setting ?? (slug !== "protocol-zero");
+}
+
+export function bannerArtwork(slug: string, bannerImageUrl?: string | null, thumbnailUrl?: string | null) {
+  if (slug === "protocol-zero" && (
+    bannerImageUrl === PREVIOUS_PROTOCOL_ZERO_BANNER ||
+    (!bannerImageUrl && thumbnailUrl === PROTOCOL_ZERO_POSTER)
+  )) {
+    const banner = (width: number) => `/artwork/protocol-zero/banner-${width}.webp`;
+    return {
+      imageUrl: banner(1200),
+      srcSet: [640, 1200, 1920].map((width) => `${banner(width)} ${width}w`).join(", "),
+      imageClassName: "object-[center_35%]",
+    };
+  }
+
+  const localArtwork = HOME_ARTWORK.get(slug);
+  // 저장 직전의 카드 첨부(blob)도 저장 후의 카드 경로와 동일하게 취급한다.
+  const useLocal = localArtwork && (!thumbnailUrl || thumbnailUrl.startsWith("blob:") || isArtworkPath(thumbnailUrl));
+  const artwork = bannerImageUrl || useLocal ? localArtwork : undefined;
+  const imageUrl = bannerImageUrl ?? (useLocal ? `/artwork/${slug}/banner.webp` : thumbnailUrl);
+  return {
+    imageUrl,
+    shadeColor: artwork?.shadeColor,
+    imageClassName: artwork?.bannerImageClassName,
+    leftShade: artwork?.bannerLeftShade,
+  };
+}

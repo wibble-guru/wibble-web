@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useState, startTransition, type FormEvent } from "react";
+import { useActionState, useState, startTransition, type CSSProperties, type FormEvent } from "react";
 import { saveTest, type FormState } from "@/lib/admin/actions";
 import type { AdminCategory, AdminTest } from "@/lib/admin/api";
 import { thumbnailColors, type TestSummary, type ThumbnailColor, type TitleFont } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
+import { bannerArtwork, bannerGradientEnabled } from "@/lib/home-artwork";
 import { adminArtworkPreview } from "@/lib/test-artwork";
 import { titleFontKeys } from "@/lib/title-fonts";
-import { TestPoster } from "../Poster";
+import { BannerGradient, shadeFor, TestPoster } from "../Poster";
 import { ArtworkField, attachmentPreview, initialArtworkEdit } from "./ArtworkField";
 import { GamePreview } from "./GamePreview";
 import { Field, Notice, Panel, buttonClass, inputClass } from "./ui";
@@ -73,10 +74,16 @@ export function TestForm({ test, categories }: Props) {
   const [card, setCard] = useState(initialArtworkEdit);
   const [banner, setBanner] = useState(initialArtworkEdit);
   const slug = test?.slug ?? "";
+  const [gradient, setGradient] = useState(() => bannerGradientEnabled(slug, test?.bannerGradient));
   const savedCard = adminArtworkPreview(test?.cardImagePath, slug, "card");
   const savedBanner = adminArtworkPreview(test?.bannerImagePath, slug, "banner");
   const cardPreview = attachmentPreview(card, savedCard) ?? (thumbnailUrl || null);
-  const bannerPreview = attachmentPreview(banner, savedBanner);
+  const artwork = bannerArtwork(slug,
+    attachmentPreview(banner, test?.bannerImagePath ?? null),
+    attachmentPreview(card, test?.cardImagePath ?? null) ?? (thumbnailUrl || null));
+  const bannerPreview = artwork.imageUrl === test?.bannerImagePath && savedBanner ? savedBanner
+    : artwork.imageUrl === test?.cardImagePath && savedCard ? savedCard : artwork.imageUrl;
+  const bannerShade = shadeFor({ ...preview, thumbnailUrl: bannerPreview, shadeColor: preview.shadeColor ?? artwork.shadeColor });
   const artworkBlocked = card.checking || banner.checking || Boolean(card.error || banner.error);
 
   const testCategories = new Set(
@@ -153,7 +160,16 @@ export function TestForm({ test, categories }: Props) {
         <Panel title="꾸밈">
           <div className="grid gap-4 md:grid-cols-2">
             <ArtworkField label="카드 이미지" edit={card} onChange={setCard} hasAttachment={Boolean(savedCard)} disabled={pending} />
-            <ArtworkField label="홈 배너 이미지" edit={banner} onChange={setBanner} hasAttachment={Boolean(savedBanner)} disabled={pending} />
+            <div className="flex min-w-0 flex-col gap-3">
+              <ArtworkField label="홈 배너 이미지" edit={banner} onChange={setBanner} hasAttachment={Boolean(savedBanner)} disabled={pending} />
+              <label className="flex cursor-pointer items-center gap-2 text-body-s">
+                <input type="checkbox" checked={gradient} disabled={pending} onChange={(e) => setGradient(e.target.checked)}
+                  className="accent-primary" />
+                홈 배너 그라데이션
+              </label>
+              <input type="hidden" name="bannerGradient" value={String(gradient)} />
+              <p className="text-caption text-ink-3">끄면 배너 이미지가 원래 색으로 표시돼요. 카드에는 영향을 주지 않아요.</p>
+            </div>
             <Field label="썸네일 이미지 주소" hint="카드 파일이 없을 때 쓰는 주소예요.">
               <input name="thumbnailUrl" type="url" value={thumbnailUrl} onChange={(e) => setThumbnailUrl(e.target.value)} placeholder="https://" className={inputClass} />
             </Field>
@@ -199,8 +215,12 @@ export function TestForm({ test, categories }: Props) {
         </Panel>
         {bannerPreview && (
           <Panel title="홈 배너 이미지 미리보기">
-            {/* eslint-disable-next-line @next/next/no-img-element -- 로컬 파일과 관리자 인증이 필요한 이미지는 브라우저가 직접 읽는다 */}
-            <img src={bannerPreview} alt="홈 배너 이미지" className="w-full rounded-lg" />
+            <div className="relative aspect-[358/196] overflow-hidden rounded-lg md:aspect-[1200/340]"
+              style={{ "--shade": bannerShade } as CSSProperties}>
+              {/* eslint-disable-next-line @next/next/no-img-element -- 로컬 파일과 관리자 인증이 필요한 이미지는 브라우저가 직접 읽는다 */}
+              <img src={bannerPreview} alt="홈 배너 이미지" className={cx("size-full object-cover", artwork.imageClassName)} />
+              {gradient && <BannerGradient leftShade={artwork.leftShade} />}
+            </div>
           </Panel>
         )}
         {state?.error && <Notice tone="error">{state.error}</Notice>}

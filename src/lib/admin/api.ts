@@ -36,6 +36,7 @@ export type TestInput = {
   posterTitle: string | null;
   titleFont: string | null;
   shadeColor: string | null;
+  bannerGradient?: boolean;
   durationMinutes: number | null;
   shareImageUrl: string | null;
   warnings: { emoji: string | null; label: string }[];
