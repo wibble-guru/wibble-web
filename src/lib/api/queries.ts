@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import { connection } from "next/server";
+import type { DurationSort } from "@/lib/test-duration";
 import { isValidId } from "@/lib/ids";
 import { ApiContractError, apiGet, apiGetOrNull, ApiRequestError, getPublicApiOrigin } from "./client";
 import type { TestSummary } from "./schemas";
@@ -26,7 +27,7 @@ export const cacheTags = {
 } as const;
 
 /** new: 최신순 · popular: 이번 주 인기 · all-time: 누적 참여 수 */
-export type TestSort = "new" | "popular" | "all-time";
+export type TestSort = "new" | "popular" | "all-time" | DurationSort;
 export type TestListQuery = {
   category?: string;
   sort?: TestSort;
@@ -96,6 +97,8 @@ async function fetchFeaturedTests() {
 /** new → 최신순, popular → 이번 주 인기, all-time → 누적 인기 */
 const SORT_PARAMS: Record<TestSort, { sort: string; period?: string }> = {
   new: { sort: "latest" },
+  shortest: { sort: "shortest" },
+  longest: { sort: "longest" },
   popular: { sort: "popular", period: "weekly" },
   "all-time": { sort: "popular", period: "all_time" },
 };

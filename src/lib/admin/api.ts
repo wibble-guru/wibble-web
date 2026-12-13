@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { ApiConfigError, ApiContractError, ApiRequestError, parse, request } from "@/lib/api/client";
+import type { DurationSort } from "@/lib/test-duration";
 import { notFound } from "next/navigation";
 import { ApiCategorySchema, ApiTestSchema } from "@/lib/api/wibble";
 
@@ -52,15 +53,15 @@ const NOT_FOUND = new Set([401, 403, 404]);
  * 어드민 API로 읽는다. 거부·없음이면 notFound()로 404 화면,
  * 그 밖의 실패(5xx·연결 실패)는 오류를 던져 어드민 오류 화면을 띄운다.
  */
-async function readAdmin<S extends z.ZodType>(path: string, schema: S, query?: Record<string, number>): Promise<z.infer<S>> {
+async function readAdmin<S extends z.ZodType>(path: string, schema: S, query?: Record<string, number | string | undefined>): Promise<z.infer<S>> {
   const res = await request(`${ADMIN}${path}`, { token: token(), query });
   if (NOT_FOUND.has(res.status)) notFound();
   if (!res.ok) throw new ApiRequestError(`어드민 API ${path}: HTTP ${res.status}`, path, res.status);
   return parse(res, `admin ${path}`, schema);
 }
 
-export async function listTests() {
-  return (await readAdmin("/psychology-tests", AdminPageSchema, { size: 100 })).items; // 서버 최대 100
+export async function listTests(sort: "latest" | DurationSort = "latest", category?: string) {
+  return (await readAdmin("/psychology-tests", AdminPageSchema, { size: 100, sort, category })).items; // 서버 최대 100
 }
 
 export function getTest(slug: string) {

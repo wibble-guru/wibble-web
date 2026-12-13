@@ -42,6 +42,7 @@ export const TestSummarySchema = z.object({
   playCount: z.number().int().nonnegative().default(0).catch(0),
   isNew: z.boolean().default(false).catch(false),
   categories: z.array(z.string()).default([]).catch([]),
+  durationLabel: optionalText,
   /** 포스터에 쓸 제목. 줄바꿈(\n)을 넣어 줄 나눔을 정할 수 있다. 없으면 title */
   posterTitle: optionalText,
   /** 포스터·배너 제목 글꼴 키 (src/lib/title-fonts.ts). 모르는 키면 기본 글꼴 */

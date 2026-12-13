@@ -5,6 +5,7 @@ import { CategoryChips, TestGrid } from "@/components/HomeSections";
 import { ChipsSkeleton, PosterGridSkeleton } from "@/components/Skeletons";
 import { EmptyState } from "@/components/TestBits";
 import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
+import { isDurationSort } from "@/lib/test-duration";
 import { cx } from "@/lib/format";
 
 export const metadata: Metadata = { title: "전체 테스트" };
@@ -12,7 +13,7 @@ export const metadata: Metadata = { title: "전체 테스트" };
 type Props = PageProps<"/tests">;
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const toSort = (v: string | undefined): TestSort => (v === "popular" ? "popular" : "new");
+const toSort = (v: string | undefined): TestSort => (v === "popular" || isDurationSort(v) ? v : "new");
 
 export default function TestsPage({ searchParams }: Props) {
   return (
@@ -57,19 +58,21 @@ function PageHead({ sort, category, count }: { sort: TestSort; category?: string
   };
   const tab = (s: TestSort, label: string) => (
     <Link href={href(s)} aria-current={sort === s ? "page" : undefined}
-      className={cx("rounded-md px-3 py-1.5 text-body-s", sort === s ? "bg-surface text-ink shadow-[0_1px_2px_rgb(28_43_69/0.08)]" : "text-ink-3 hover:text-ink")}>
+      className={cx("whitespace-nowrap rounded-md px-2 py-1.5 text-body-s md:px-3", sort === s ? "bg-surface text-ink shadow-[0_1px_2px_rgb(28_43_69/0.08)]" : "text-ink-3 hover:text-ink")}>
       {label}
     </Link>
   );
   return (
-    <div className="flex items-center justify-between pb-4 pt-6 md:pb-6 md:pt-8">
-      <div className="flex flex-col gap-0.5">
+    <div className="flex flex-wrap items-center justify-between gap-3 pb-4 pt-6 md:pb-6 md:pt-8">
+      <div className="flex items-baseline gap-2 md:flex-col md:gap-0.5">
         <h1 className="text-title-2 md:text-title-1">{sort === "popular" ? "인기 테스트" : "전체 테스트"}</h1>
         <p className="text-body-s text-ink-3">테스트 {count}개</p>
       </div>
-      <nav aria-label="정렬" className="flex rounded-lg bg-brand-50 p-1">
+      <nav aria-label="정렬" className="flex flex-wrap rounded-lg bg-brand-50 p-1">
         {tab("new", "최신순")}
         {tab("popular", "인기순")}
+        {tab("shortest", "짧은순")}
+        {tab("longest", "긴순")}
       </nav>
     </div>
   );
