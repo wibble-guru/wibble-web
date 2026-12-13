@@ -13,6 +13,7 @@ Wibble은 아래 글꼴과 소프트웨어를 사용합니다. 각 저작물의 
 - **Black Han Sans** — Zess Type · SIL Open Font License 1.1
 - **Black And White Picture** — AsiaSoft · SIL Open Font License 1.1
 - **EF_watermelonSalad (수박화체)** — Earlyfont · 무료 폰트 (라이선스 프리)
+- **추가 제목 글꼴 26종** — [글꼴별 저작권자, 원본 출처와 SIL Open Font License 1.1 전문](/title-fonts-OFL.txt)
 
 SIL Open Font License 1.1 전문: [openfontlicense.org](https://openfontlicense.org)
 
