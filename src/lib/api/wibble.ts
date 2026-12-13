@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import type { CategoryIconKey } from "@/lib/category-icons";
 import { ID_PATTERN } from "@/lib/ids";
-import { durationLabel, isDurationCategory } from "@/lib/test-duration";
+import { durationLabel } from "@/lib/test-duration";
 import { isArtworkPath } from "@/lib/test-artwork";
 import {
   ThumbnailColorSchema,
@@ -96,9 +96,7 @@ function isRecent(publishedAt: string | null | undefined) {
 }
 
 export function toTestSummary(t: ApiTest): TestSummary {
-  const all = categoriesOf(t);
-  // 시간 분류가 대표 장르와 같은 장르 추천에 섞이지 않게 합니다.
-  const cats = all.filter((c) => !isDurationCategory(c.slug));
+  const cats = categoriesOf(t);
   const horror = cats.some((c) => c.slug === "horror");
   return {
     slug: t.slug,
@@ -113,7 +111,7 @@ export function toTestSummary(t: ApiTest): TestSummary {
     playCount: t.playCount ?? 0,
     isNew: isRecent(t.publishedAt),
     categories: cats.map((c) => c.slug),
-    durationLabel: durationLabel(t.durationMinutes, all.map((c) => c.slug)),
+    durationLabel: durationLabel(t.durationMinutes),
     posterTitle: t.posterTitle ?? null,
     titleFont: t.titleFont ?? null,
     genres: cats.map((c) => c.name),
