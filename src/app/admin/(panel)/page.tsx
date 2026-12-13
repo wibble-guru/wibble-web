@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge, Notice, Panel, buttonClass } from "@/components/admin/ui";
-import { listCategories, listTests, type AdminTest } from "@/lib/admin/api";
+import { listTests, type AdminTest } from "@/lib/admin/api";
 import { requireAdmin } from "@/lib/admin/session";
 import { cx } from "@/lib/format";
-import { durationLabel, isDurationCategory, isDurationSort, type DurationSort } from "@/lib/test-duration";
+import { durationLabel, isDurationSort, type DurationSort } from "@/lib/test-duration";
 import { testPath } from "@/lib/site";
 
 export const metadata: Metadata = { title: "테스트" };
@@ -28,17 +28,12 @@ async function TestList({ searchParams }: Pick<PageProps<"/admin">, "searchParam
   await requireAdmin();
   const sp = await searchParams;
   const sort = isDurationSort(sp.sort) ? sp.sort : "latest";
-  const category = isDurationCategory(sp.category) ? sp.category : undefined;
-  const [tests, categories] = await Promise.all([listTests(sort, category), listCategories()]);
-  const durations = categories.filter((c) => isDurationCategory(c.slug));
+  const tests = await listTests(sort);
 
-  function option(label: string, order: DurationSort | "latest", slug?: string) {
-    const active = sort === order && category === slug;
-    const params = new URLSearchParams();
-    if (slug) params.set("category", slug);
-    if (order !== "latest") params.set("sort", order);
+  function option(label: string, order: DurationSort | "latest") {
+    const active = sort === order;
     return (
-      <Link key={label} href={params.size ? `/admin?${params}` : "/admin"} aria-current={active ? "page" : undefined}
+      <Link href={order === "latest" ? "/admin" : `/admin?sort=${order}`} aria-current={active ? "page" : undefined}
         className={cx("rounded-lg px-3 py-2 text-label", active ? "bg-brand-300 font-bold text-ink" : "text-ink-2 hover:bg-brand-100")}>
         {label}
       </Link>
@@ -49,19 +44,13 @@ async function TestList({ searchParams }: Pick<PageProps<"/admin">, "searchParam
     <>
       {sp.deleted && <Notice tone="success">삭제했어요.</Notice>}
       <Panel>
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-4">
-          <nav aria-label="예상 소요 시간" className="flex flex-wrap gap-1">
-            {option("전체", sort)}
-            {durations.map((c) => option(c.name, sort, c.slug))}
-          </nav>
-          <nav aria-label="정렬" className="flex flex-wrap gap-1">
-            {option("등록순", "latest", category)}
-            {option("짧은순", "shortest", category)}
-            {option("긴순", "longest", category)}
-          </nav>
-        </div>
+        <nav aria-label="정렬" className="flex flex-wrap justify-end gap-1 border-b border-line pb-4">
+          {option("등록순", "latest")}
+          {option("짧은순", "shortest")}
+          {option("긴순", "longest")}
+        </nav>
         {tests.length === 0 ? (
-          <p className="py-10 text-center text-body-s text-ink-3">{category ? "이 시간대에 등록된 테스트가 없어요." : "아직 테스트가 없어요."}</p>
+          <p className="py-10 text-center text-body-s text-ink-3">아직 테스트가 없어요.</p>
         ) : (
           <ul className="flex flex-col divide-y divide-line">
             {tests.map((t) => <TestRow key={t.slug} test={t} />)}
@@ -76,7 +65,7 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeZ
 
 function TestRow({ test }: { test: AdminTest }) {
   const categories = test.categories?.length ? test.categories : test.category ? [test.category] : [];
-  const time = durationLabel(test.durationMinutes, categories.map((c) => c.slug));
+  const time = durationLabel(test.durationMinutes);
   const published = test.publishedAt ? new Date(test.publishedAt) : null;
   return (
     <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 md:flex-row md:items-center md:gap-5">

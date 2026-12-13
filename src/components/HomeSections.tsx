@@ -87,7 +87,7 @@ export async function AllTimeTop() {
   );
 }
 
-/* ---------- 카테고리 칩: 좁은 화면에서도 시간 분류까지 보이도록 줄바꿈 ---------- */
+/* ---------- 카테고리 칩 ---------- */
 
 export async function CategoryChips({ active, sort }: { active?: string; sort: TestSort }) {
   const categories = await getCategories();

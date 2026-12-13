@@ -60,8 +60,8 @@ async function readAdmin<S extends z.ZodType>(path: string, schema: S, query?: R
   return parse(res, `admin ${path}`, schema);
 }
 
-export async function listTests(sort: "latest" | DurationSort = "latest", category?: string) {
-  return (await readAdmin("/psychology-tests", AdminPageSchema, { size: 100, sort, category })).items; // 서버 최대 100
+export async function listTests(sort: "latest" | DurationSort = "latest") {
+  return (await readAdmin("/psychology-tests", AdminPageSchema, { size: 100, sort })).items; // 서버 최대 100
 }
 
 export function getTest(slug: string) {

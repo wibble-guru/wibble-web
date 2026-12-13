@@ -1,31 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { durationCategories, durationLabel, isDurationCategory, isDurationSort } from "../src/lib/test-duration.ts";
+import { durationLabel, isDurationSort } from "../src/lib/test-duration.ts";
 
-const short = "duration-lte-5";
-const long = "duration-gte-5";
-
-test("분을 입력하면 이전 선택을 대체하고 정확히 5분은 양쪽에 포함한다", () => {
-  assert.deepEqual(durationCategories(4.9, [long]), [short]);
-  assert.deepEqual(durationCategories(5, []), [short, long]);
-  assert.deepEqual(durationCategories(5.1, [short]), [long]);
-  assert.deepEqual(durationCategories(0, []), []);
+test("카드에는 입력한 분 단위 시간만 표시한다", () => {
+  assert.equal(durationLabel(2.5), "약 2.5분");
+  assert.equal(durationLabel(5), "약 5분");
+  assert.equal(durationLabel(7), "약 7분");
+  assert.equal(durationLabel(10), "약 10분");
 });
 
-test("시간이 없으면 직접 지정한 분류만 쓰고 장르와 섞지 않는다", () => {
-  assert.deepEqual(durationCategories(null, ["horror", short]), [short]);
-  assert.deepEqual(durationCategories(null, []), []);
-  assert.equal(isDurationCategory("sf"), false);
-  assert.equal(isDurationCategory(long), true);
-});
-
-test("카드에는 예상 시간을 우선 표시하고 분류만 있으면 시간대를 표시한다", () => {
-  assert.equal(durationLabel(7, [long]), "약 7분");
-  assert.equal(durationLabel(10, ["mystery", long]), "약 10분");
-  assert.equal(durationLabel(5, [short, long]), "약 5분");
-  assert.equal(durationLabel(null, [short]), "5분 이하");
-  assert.equal(durationLabel(null, [long]), "5분 이상");
-  assert.equal(durationLabel(null, ["sf"]), null);
+test("시간을 입력하지 않거나 올바른 양수가 아니면 시간을 표시하지 않는다", () => {
+  for (const minutes of [null, undefined, 0, -1, NaN, Infinity]) {
+    assert.equal(durationLabel(minutes), null);
+  }
 });
 
 test("시간순 쿼리 값만 허용한다", () => {
