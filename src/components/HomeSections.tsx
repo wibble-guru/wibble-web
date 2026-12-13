@@ -3,45 +3,15 @@ import { getPublicApiOrigin } from "@/lib/api/client";
 import { getCategories, getHomeRanking, type TestSort } from "@/lib/api/queries";
 import type { TestSummary } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
-import { homeArtworkSource } from "@/lib/home-artwork";
+import { bannerArtwork, homeArtworkSource } from "@/lib/home-artwork";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { HeroSlide, TestPoster } from "./Poster";
 import { SlideRail } from "./SlideRail";
 import { PosterGridSkeleton, PosterRailSkeleton } from "./Skeletons";
 
-const HOME_ARTWORK = new Map<string, {
-  shadeColor: string;
-  bannerImageClassName: string;
-  bannerLeftShade?: string;
-}>([
-  ["12-minute-confession", { shadeColor: "#251710", bannerImageClassName: "object-[70%_center] md:object-top" }],
-  ["midnight-store", {
-    shadeColor: "#0b1b1e",
-    bannerImageClassName: "object-[82%_center] md:object-[center_30%]",
-    bannerLeftShade: "rgb(30 46 50 / 55%)",
-  }],
-]);
-
-// 관리자가 배너를 교체하거나 삭제하면 새 설정을 그대로 사용한다.
-const PREVIOUS_PROTOCOL_ZERO_BANNER =
-  "/api/psychology-tests/protocol-zero/artwork/banner/8c11ad9088a3beb11989ee8428883730e98766a493759db0ff0424c4087db358";
-
 function bannerFor(test: TestSummary, priority: boolean) {
-  if (test.slug === "protocol-zero" && test.bannerImageUrl === PREVIOUS_PROTOCOL_ZERO_BANNER) {
-    const banner = (width: number) => `/artwork/protocol-zero/banner-${width}.webp`;
-    return {
-      test: { ...test, thumbnailUrl: banner(1200), shadeColor: "rgb(21 14 11 / 32%)" },
-      unoptimized: true,
-      srcSet: [640, 1200, 1920].map((width) => `${banner(width)} ${width}w`).join(", "),
-      imageClassName: "object-[center_35%] origin-left scale-[1.07] md:scale-100",
-      leftShade: "rgb(51 4 2 / 39%)",
-    };
-  }
-
-  const localArtwork = HOME_ARTWORK.get(test.slug);
-  const useLocal = localArtwork && (!test.thumbnailUrl || isArtworkPath(test.thumbnailUrl));
-  const artwork = test.bannerImageUrl || useLocal ? localArtwork : undefined;
-  const imageUrl = test.bannerImageUrl ?? (useLocal ? `/artwork/${test.slug}/banner.webp` : test.thumbnailUrl);
+  const artwork = bannerArtwork(test.slug, test.bannerImageUrl, test.thumbnailUrl);
+  const { imageUrl } = artwork;
   const uploaded = isArtworkPath(imageUrl, test.slug);
   // 공개 API만 브라우저에서 바로 읽는다. 내부 API 주소는 사이트 프록시 뒤에 둔다.
   const origin = getPublicApiOrigin();
@@ -51,11 +21,11 @@ function bannerFor(test: TestSummary, priority: boolean) {
     : imageUrl;
 
   return {
-    test: { ...test, thumbnailUrl: responsive?.src ?? fallback, shadeColor: test.shadeColor ?? artwork?.shadeColor },
-    unoptimized: uploaded,
-    srcSet: responsive?.srcSet,
-    imageClassName: artwork?.bannerImageClassName,
-    leftShade: artwork?.bannerLeftShade,
+    test: { ...test, thumbnailUrl: responsive?.src ?? fallback, shadeColor: test.shadeColor ?? artwork.shadeColor },
+    unoptimized: uploaded || !!artwork.srcSet,
+    srcSet: artwork.srcSet ?? responsive?.srcSet,
+    imageClassName: artwork.imageClassName,
+    leftShade: artwork.leftShade,
   };
 }
 

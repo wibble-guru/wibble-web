@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { preload } from "react-dom";
 import type { TestSummary, ThumbnailColor } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
-import { homeArtworkSource } from "@/lib/home-artwork";
+import { bannerGradientEnabled, homeArtworkSource } from "@/lib/home-artwork";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { titleFontStyle } from "@/lib/title-fonts";
 import { TestBadges, THUMB_BG, isHorror } from "./TestBits";
@@ -91,9 +91,19 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
   );
 }
 
+export function BannerGradient({ leftShade }: { leftShade?: string }) {
+  return (
+    <span aria-hidden style={{ "--hero-left-shade": leftShade } as CSSProperties} className={cx(
+      "absolute inset-0",
+      "bg-[linear-gradient(90deg,color-mix(in_srgb,var(--hero-left-shade,var(--shade))_92%,transparent),color-mix(in_srgb,var(--hero-left-shade,var(--shade))_65%,transparent)_50%,color-mix(in_srgb,var(--shade)_10%,transparent)_85%),linear-gradient(color-mix(in_srgb,var(--shade)_25%,transparent),color-mix(in_srgb,var(--shade)_25%,transparent))]",
+      "md:bg-[linear-gradient(180deg,transparent_55%,color-mix(in_srgb,var(--shade)_50%,transparent)),linear-gradient(90deg,color-mix(in_srgb,var(--hero-left-shade,var(--shade))_92%,transparent),color-mix(in_srgb,var(--hero-left-shade,var(--shade))_70%,transparent)_40%,transparent_70%),linear-gradient(color-mix(in_srgb,var(--shade)_25%,transparent),color-mix(in_srgb,var(--shade)_25%,transparent))]",
+    )} />
+  );
+}
+
 /**
  * 홈 배너 한 장 (Figma 01 홈 / 오늘의 테스트). 배너 전체가 링크이고 "시작하기"는 모양만 버튼.
- * 이미지 위에 왼쪽부터 진한 그림자를 깔아 제목을 읽기 쉽게 한다.
+ * 그라데이션을 끄면 배경 이미지는 원본 색을 유지한다.
  */
 export function HeroSlide({ test, priority, unoptimized, srcSet, imageClassName, leftShade }: {
   test: TestSummary;
@@ -115,6 +125,7 @@ export function HeroSlide({ test, priority, unoptimized, srcSet, imageClassName,
     fetchPriority: priority ? "high" : "low",
     className: cx("object-cover", imageClassName),
   }).props : null;
+  const showGradient = !image || bannerGradientEnabled(test.slug, test.bannerGradient);
   if (priority && image) {
     // 배너가 교체되면 preload도 함께 갱신되도록, 원본 한 장도 HTML의 imagesrcset으로 보낸다.
     preload(image.src, { as: "image", imageSrcSet: srcSet ?? image.srcSet ?? image.src, imageSizes: srcSet ? sizes : image.sizes, fetchPriority: "high" });
@@ -130,12 +141,9 @@ export function HeroSlide({ test, priority, unoptimized, srcSet, imageClassName,
           {test.emoji ?? "✨"}
         </span>
       )}
-      <span aria-hidden style={{ "--hero-left-shade": leftShade } as CSSProperties} className={cx(
-        "absolute inset-0",
-        "bg-[linear-gradient(90deg,color-mix(in_srgb,var(--hero-left-shade,var(--shade))_92%,transparent),color-mix(in_srgb,var(--hero-left-shade,var(--shade))_65%,transparent)_50%,color-mix(in_srgb,var(--shade)_10%,transparent)_85%),linear-gradient(color-mix(in_srgb,var(--shade)_25%,transparent),color-mix(in_srgb,var(--shade)_25%,transparent))]",
-        "md:bg-[linear-gradient(180deg,transparent_55%,color-mix(in_srgb,var(--shade)_50%,transparent)),linear-gradient(90deg,color-mix(in_srgb,var(--hero-left-shade,var(--shade))_92%,transparent),color-mix(in_srgb,var(--hero-left-shade,var(--shade))_70%,transparent)_40%,transparent_70%),linear-gradient(color-mix(in_srgb,var(--shade)_25%,transparent),color-mix(in_srgb,var(--shade)_25%,transparent))]",
-      )} />
-      <span className="absolute inset-y-0 left-5 flex max-w-[60%] flex-col justify-center gap-1 text-white md:left-16 md:max-w-[640px] md:gap-2">
+      {showGradient && <BannerGradient leftShade={leftShade} />}
+      <span className={cx("absolute inset-y-0 left-5 flex max-w-[60%] flex-col justify-center gap-1 text-white md:left-16 md:max-w-[640px] md:gap-2",
+        !showGradient && "[text-shadow:0_1px_3px_rgb(0_0_0/55%)]")}>
         <span className="hero-title line-clamp-2 whitespace-pre-line" style={titleFontStyle(test.titleFont)}>
           {test.posterTitle ?? test.title}
         </span>

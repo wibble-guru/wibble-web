@@ -48,6 +48,7 @@ const TestFormSchema = z.object({
   shadeColor: z.preprocess(blankToNull, z.string().regex(/^#[0-9a-fA-F]{6}$/, "그림자 색은 #rrggbb 형식이에요").nullable()),
   durationMinutes: z.preprocess((v) => (blankToNull(v) === null ? null : Number(v)), z.number().positive("소요 시간은 0보다 커야 해요").nullable()),
   warnings: z.string(),
+  bannerGradient: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
   featured: z.boolean(),
 });
 

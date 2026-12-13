@@ -36,6 +36,7 @@ export const TestSummarySchema = z.object({
   emoji: optionalText,
   thumbnailUrl: z.union([z.url(), artworkPathSchema]).nullish().catch(null),
   bannerImageUrl: artworkPathSchema.nullish().catch(null),
+  bannerGradient: z.boolean().nullish().catch(null),
   thumbnailColor: ThumbnailColorSchema.nullish().catch(null),
   theme: ThemeSchema.default("default").catch("default"),
   playCount: z.number().int().nonnegative().default(0).catch(0),
