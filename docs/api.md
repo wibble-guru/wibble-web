@@ -47,7 +47,9 @@
 | 카테고리 아이콘·이모지 | `wibble.ts`의 `CATEGORY_LOOKS` (horror 👻, mystery 🔍). 모르는 카테고리는 기본 아이콘 |
 | `playCount` | 서버에 없음 → 0, 화면에서 참여 수를 숨김 |
 | `durationLabel` | `durationMinutes`가 있으면 약 N분, 없으면 표시하지 않음 |
-| `posterTitle`, `titleFont`, `shadeColor`, `shareImageUrl`, `warnings` | 서버에 없음 → 기본값 |
+| `posterTitle`, `titleFont` | 카드와 배너에 공통 적용. 글꼴 키가 없거나 알 수 없으면 SUIT 굵게 |
+| `cardGradient`, `shadeColor`, `bannerGradient`, `bannerShadeColor` | 카드와 배너별 스위치와 색상. [기본값과 저장 규칙](./admin-api.md#카드홈-배너-첨부) |
+| `shareImageUrl`, `warnings` | 제공된 값 또는 기본값 |
 
 서버가 이 값들을 내려주기 시작하면 `wibble.ts`의 `ApiTestSchema`와 `toTestSummary`/`toTestDetail`에 추가하면 됩니다.
 

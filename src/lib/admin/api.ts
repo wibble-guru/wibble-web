@@ -38,6 +38,8 @@ export type TestInput = {
   titleFont: string | null;
   shadeColor: string | null;
   bannerGradient?: boolean;
+  cardGradient?: boolean;
+  bannerShadeColor?: string;
   durationMinutes: number | null;
   shareImageUrl: string | null;
   warnings: { emoji: string | null; label: string }[];

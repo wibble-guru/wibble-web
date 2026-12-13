@@ -19,7 +19,8 @@ export const thumbnailColors = ["sky", "pink", "lemon", "mint", "lilac", "peach"
 export const ThumbnailColorSchema = z.enum(thumbnailColors);
 export const ThemeSchema = z.enum(["default", "horror"]);
 export const TitleFontSchema = z.enum(titleFontKeys);
-const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
+export const HexColorSchema = z.string().regex(/^#[0-9a-fA-F]{6}$/, "그라데이션 색은 #rrggbb 형식이에요");
+export const BannerShadeColorSchema = z.union([HexColorSchema, z.literal("auto")]);
 
 export const CategorySchema = z.object({
   slug: id,
@@ -37,6 +38,8 @@ export const TestSummarySchema = z.object({
   thumbnailUrl: z.union([z.url(), artworkPathSchema]).nullish().catch(null),
   bannerImageUrl: artworkPathSchema.nullish().catch(null),
   bannerGradient: z.boolean().nullish().catch(null),
+  cardGradient: z.boolean().nullish().catch(null),
+  bannerShadeColor: BannerShadeColorSchema.nullish().catch(null),
   thumbnailColor: ThumbnailColorSchema.nullish().catch(null),
   theme: ThemeSchema.default("default").catch("default"),
   playCount: z.number().int().nonnegative().default(0).catch(0),
@@ -50,7 +53,7 @@ export const TestSummarySchema = z.object({
   /** 제목 아래 장르 줄. ["공포", "나폴리탄"] → "공포 · 나폴리탄" */
   genres: z.array(z.string().trim().min(1)).default([]).catch([]),
   /** 포스터 아래쪽 그림자 색 (#rrggbb). 없으면 썸네일 색에 맞춘 기본값 */
-  shadeColor: hexColor.nullish().catch(null),
+  shadeColor: HexColorSchema.nullish().catch(null),
 });
 
 export const WarningSchema = z.object({

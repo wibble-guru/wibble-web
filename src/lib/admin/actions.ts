@@ -4,7 +4,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { cacheTags } from "@/lib/api/queries";
-import { ThumbnailColorSchema, TitleFontSchema } from "@/lib/api/schemas";
+import { BannerShadeColorSchema, HexColorSchema, ThumbnailColorSchema, TitleFontSchema } from "@/lib/api/schemas";
 import { ID_PATTERN } from "@/lib/ids";
 import { artworkFileError } from "@/lib/test-artwork";
 import * as admin from "./api";
@@ -31,6 +31,7 @@ export async function logout() {
 const blankToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : typeof v === "string" ? v.trim() : v);
 const optionalUrl = z.preprocess(blankToNull, z.url({ protocol: /^https?$/, error: "http(s) 주소를 넣어 주세요" }).nullable());
 const optionalText = z.preprocess(blankToNull, z.string().nullable());
+const gradientSwitch = z.enum(["true", "false"]).transform((value) => value === "true").optional();
 
 const TestFormSchema = z.object({
   slug: z.string().trim().regex(ID_PATTERN, "slug는 영문·숫자·-·_ 1~64자여야 해요"),
@@ -45,10 +46,12 @@ const TestFormSchema = z.object({
   thumbnailColor: z.preprocess(blankToNull, ThumbnailColorSchema.nullable()),
   posterTitle: z.preprocess((v) => (typeof v === "string" ? v.replace(/\r\n/g, "\n") : v), optionalText),
   titleFont: z.preprocess(blankToNull, TitleFontSchema.nullable()),
-  shadeColor: z.preprocess(blankToNull, z.string().regex(/^#[0-9a-fA-F]{6}$/, "그림자 색은 #rrggbb 형식이에요").nullable()),
+  shadeColor: z.preprocess(blankToNull, HexColorSchema.nullable()),
+  bannerShadeColor: BannerShadeColorSchema.optional(),
   durationMinutes: z.preprocess((v) => (blankToNull(v) === null ? null : Number(v)), z.number().positive("소요 시간은 0보다 커야 해요").nullable()),
   warnings: z.string(),
-  bannerGradient: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
+  bannerGradient: gradientSwitch,
+  cardGradient: gradientSwitch,
   featured: z.boolean(),
 });
 

@@ -36,7 +36,9 @@ type TestInput = {
   thumbnailColor: "sky" | "pink" | "lemon" | "mint" | "lilac" | "peach" | null;
   posterTitle: string | null; // "\n"으로 줄 나눔
   titleFont: string | null;   // src/lib/title-fonts.ts 키
-  shadeColor: string | null;  // "#rrggbb"
+  shadeColor: string | null;  // 카드 "#rrggbb", 자동은 null
+  cardGradient?: boolean;
+  bannerShadeColor?: string;  // 배너 "#rrggbb" 또는 "auto"
   bannerGradient?: boolean;   // false이면 홈 배너 이미지를 원래 색으로 표시
   durationMinutes: number | null;
   shareImageUrl: string | null;
@@ -45,9 +47,11 @@ type TestInput = {
 };
 
 // 공개 PsychologyTestResponse + 위 꾸밈 값 + status
-type AdminTest = PsychologyTestResponse & Omit<TestInput, "categorySlugs" | "bannerGradient"> & {
+type AdminTest = PsychologyTestResponse & Omit<TestInput, "categorySlugs" | "bannerGradient" | "cardGradient" | "bannerShadeColor"> & {
   status: "PUBLISHED" | "DRAFT";
   bannerGradient?: boolean | null;
+  cardGradient?: boolean | null;
+  bannerShadeColor?: string | null;
   cardImagePath: string | null;
   bannerImagePath: string | null;
 };
@@ -61,7 +65,9 @@ type AdminTest = PsychologyTestResponse & Omit<TestInput, "categorySlugs" | "ban
 
 ### 카드·홈 배너 첨부
 
-홈 배너 그라데이션은 카드 그림자와 별도로 저장됩니다. 이전 클라이언트가 수정할 때 값을 생략하면 기존 설정을 유지합니다. 미설정 상태에서는 프로토콜 제로만 끄고 다른 배너는 켭니다.
+카드와 배너의 그라데이션은 각각 저장합니다. 스위치를 꺼도 색상은 유지합니다. 설정이 없으면 모든 카드와 프로토콜 제로를 제외한 배너에 그라데이션을 켭니다.
+
+기존 작품의 배너 색이 미설정이면 공통 색과 작품별 왼쪽 색을 그대로 사용합니다. 배너 색을 지정하면 왼쪽에도 그 색을 사용하고, 자동으로 되돌리면 카드와 독립적으로 작품별 기본색을 사용합니다. 수정 요청에서 스위치나 배너 색을 생략하면 저장된 값을 유지합니다.
 
 파일 첨부나 제거가 있는 등록·수정 요청은 `multipart/form-data`를 사용합니다.
 

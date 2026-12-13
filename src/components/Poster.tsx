@@ -46,6 +46,7 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
   const horror = isHorror(test);
   const genre = genreLine(test);
   const thumbnail = test.thumbnailUrl;
+  const showGradient = test.cardGradient ?? true;
   const uploaded = isArtworkPath(thumbnail);
   const src = artworkOrigin && uploaded ? `${artworkOrigin}${thumbnail}` : thumbnail;
   const responsive = homeArtworkSource(artworkOrigin, thumbnail, test.slug, "card");
@@ -75,12 +76,13 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
           </span>
         </>
       )}
-      <span aria-hidden
+      {showGradient && <span aria-hidden
         className={cx("absolute inset-x-0 bottom-0 top-[42.42%]",
           test.thumbnailUrl
             ? "bg-[linear-gradient(to_bottom,transparent,color-mix(in_srgb,var(--shade)_85%,transparent)_50%,var(--shade))]"
-            : "bg-[linear-gradient(to_bottom,transparent,color-mix(in_srgb,var(--shade)_88%,transparent)_55%,var(--shade))]")} />
-      <span className="absolute inset-x-3 bottom-4 flex flex-col items-center gap-1 text-center text-white">
+            : "bg-[linear-gradient(to_bottom,transparent,color-mix(in_srgb,var(--shade)_88%,transparent)_55%,var(--shade))]")} />}
+      <span className={cx("absolute inset-x-3 bottom-4 flex flex-col items-center gap-1 text-center text-white",
+        !showGradient && "[text-shadow:0_1px_3px_rgb(0_0_0/70%)]")}>
         <span className="poster-title line-clamp-2 whitespace-pre-line" style={titleFontStyle(test.titleFont)}>
           {test.posterTitle ?? test.title}
         </span>
@@ -125,7 +127,7 @@ export function HeroSlide({ test, priority, unoptimized, srcSet, imageClassName,
     fetchPriority: priority ? "high" : "low",
     className: cx("object-cover", imageClassName),
   }).props : null;
-  const showGradient = !image || bannerGradientEnabled(test.slug, test.bannerGradient);
+  const showGradient = bannerGradientEnabled(test.slug, test.bannerGradient);
   if (priority && image) {
     // 배너가 교체되면 preload도 함께 갱신되도록, 원본 한 장도 HTML의 imagesrcset으로 보낸다.
     preload(image.src, { as: "image", imageSrcSet: srcSet ?? image.srcSet ?? image.src, imageSizes: srcSet ? sizes : image.sizes, fetchPriority: "high" });

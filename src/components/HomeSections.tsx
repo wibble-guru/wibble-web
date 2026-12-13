@@ -3,6 +3,7 @@ import { getPublicApiOrigin } from "@/lib/api/client";
 import { getCategories, getHomeRanking, type TestSort } from "@/lib/api/queries";
 import type { TestSummary } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
+import { bannerShades } from "@/lib/gradients";
 import { bannerArtwork, homeArtworkSource } from "@/lib/home-artwork";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { HeroSlide, TestPoster } from "./Poster";
@@ -11,6 +12,7 @@ import { PosterGridSkeleton, PosterRailSkeleton } from "./Skeletons";
 
 function bannerFor(test: TestSummary, priority: boolean) {
   const artwork = bannerArtwork(test.slug, test.bannerImageUrl, test.thumbnailUrl);
+  const shades = bannerShades(artwork, test.bannerShadeColor, test.shadeColor);
   const { imageUrl } = artwork;
   const uploaded = isArtworkPath(imageUrl, test.slug);
   // 공개 API만 브라우저에서 바로 읽는다. 내부 API 주소는 사이트 프록시 뒤에 둔다.
@@ -21,11 +23,11 @@ function bannerFor(test: TestSummary, priority: boolean) {
     : imageUrl;
 
   return {
-    test: { ...test, thumbnailUrl: responsive?.src ?? fallback, shadeColor: test.shadeColor ?? artwork.shadeColor },
+    test: { ...test, thumbnailUrl: responsive?.src ?? fallback, shadeColor: shades.shadeColor },
     unoptimized: uploaded || !!artwork.srcSet,
     srcSet: artwork.srcSet ?? responsive?.srcSet,
     imageClassName: artwork.imageClassName,
-    leftShade: artwork.leftShade,
+    leftShade: shades.leftShade,
   };
 }
 
