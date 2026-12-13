@@ -17,7 +17,8 @@
 | `GET /api/psychology-tests?sort=latest` | 홈 "오늘의 테스트" 배너, 전체 테스트(최신순) |
 | `GET /api/psychology-tests?sort=popular&period=weekly` | 홈 이번 주 인기, 전체 테스트(인기순) |
 | `GET /api/psychology-tests?sort=popular&period=all_time` | 홈 역대 인기 |
-| `GET /api/psychology-tests?category={slug}` | 카테고리별 목록 |
+| `GET /api/psychology-tests?category={slug}` | 장르 또는 소요 시간 분류별 목록. 5분 이하 `duration-lte-5`, 5분 이상 `duration-gte-5` |
+| `GET /api/psychology-tests?sort=shortest` 또는 `sort=longest` | 짧은순 또는 긴순. 카테고리와 함께 사용하며 미분류는 맨 뒤에 표시 |
 | `GET /api/psychology-tests/{slug}` | 테스트 화면 (404면 찾을 수 없음) |
 | `POST /api/psychology-tests/{slug}/views` `{ entryId }` | 테스트 화면이 열릴 때 (진입마다 새 UUID) |
 | `POST /api/psychology-tests/{slug}/starts` `{ entryId, playId }` | 게임 iframe을 띄울 때 (공포 테스트는 경고에 동의한 뒤, "처음부터"마다 새 playId) |
@@ -39,13 +40,14 @@
 | `thumbnailUrl` | 업로드한 카드 이미지(`cardImagePath`)를 우선하고, 없으면 `thumbnailUrl` |
 | `bannerImageUrl` | 업로드한 가로 배너(`bannerImagePath`)를 우선하고, 없으면 기존 배너 표시 규칙을 적용 |
 | `gameUrl` | 그대로. `null`이면 테스트 화면에 "게임을 준비하고 있어요" |
-| `categories`, `genres` | `categories`(없으면 `category`)의 slug / 이름 |
+| `categories`, `genres` | `categories`(없으면 `category`)의 slug / 이름에서 시간 분류 제외 |
 | `theme` | 카테고리에 `horror`가 있으면 공포 테마(어두운 썸네일 + 시작 전 경고) |
 | `isNew` | `publishedAt`이 14일 이내 |
 | `thumbnailColor` | slug로 정해지는 고정 색 |
 | 카테고리 아이콘·이모지 | `wibble.ts`의 `CATEGORY_LOOKS` (horror 👻, mystery 🔍). 모르는 카테고리는 기본 아이콘 |
 | `playCount` | 서버에 없음 → 0, 화면에서 참여 수를 숨김 |
-| `posterTitle`, `titleFont`, `shadeColor`, `durationMinutes`, `shareImageUrl`, `warnings` | 서버에 없음 → 기본값 |
+| `durationLabel` | `durationMinutes`가 있으면 약 N분, 없으면 시간 카테고리 이름 |
+| `posterTitle`, `titleFont`, `shadeColor`, `shareImageUrl`, `warnings` | 서버에 없음 → 기본값 |
 
 서버가 이 값들을 내려주기 시작하면 `wibble.ts`의 `ApiTestSchema`와 `toTestSummary`/`toTestDetail`에 추가하면 됩니다.
 

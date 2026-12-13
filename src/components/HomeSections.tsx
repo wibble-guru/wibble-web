@@ -87,7 +87,7 @@ export async function AllTimeTop() {
   );
 }
 
-/* ---------- 카테고리 칩: 왼쪽 정렬, 모바일은 가로 스크롤 ---------- */
+/* ---------- 카테고리 칩: 좁은 화면에서도 시간 분류까지 보이도록 줄바꿈 ---------- */
 
 export async function CategoryChips({ active, sort }: { active?: string; sort: TestSort }) {
   const categories = await getCategories();
@@ -99,7 +99,7 @@ export async function CategoryChips({ active, sort }: { active?: string; sort: T
     return qs ? `/tests?${qs}` : "/tests";
   };
   return (
-    <nav aria-label="카테고리" className="scrollbar-none -mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
+    <nav aria-label="카테고리" className="flex flex-wrap gap-2">
       <CategoryChip href={href()} label="전체" active={!active} />
       {categories.map((c) => (
         <CategoryChip key={c.slug} href={href(c.slug)} label={c.name} active={active === c.slug} />
@@ -112,7 +112,7 @@ function CategoryChip({ href, label, active }: { href: string; label: string; ac
   return (
     <Link href={href} aria-current={active ? "page" : undefined}
       className={cx(
-        "shrink-0 snap-start rounded-full px-[18px] py-[9px] text-label-l transition-colors",
+        "rounded-full px-3 py-[9px] text-label-l transition-colors md:px-[18px]",
         active ? "bg-brand-300 font-bold text-ink" : "bg-chip text-ink-2 hover:bg-brand-100 hover:text-ink",
       )}>
       {label}

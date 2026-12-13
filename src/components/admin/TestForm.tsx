@@ -7,6 +7,7 @@ import { thumbnailColors, type TestSummary, type ThumbnailColor, type TitleFont 
 import { cx } from "@/lib/format";
 import { bannerArtwork, bannerGradientEnabled } from "@/lib/home-artwork";
 import { adminArtworkPreview } from "@/lib/test-artwork";
+import { durationCategories, durationLabel, isDurationCategory } from "@/lib/test-duration";
 import { titleFontKeys } from "@/lib/title-fonts";
 import { BannerGradient, shadeFor, TestPoster } from "../Poster";
 import { ArtworkField, attachmentPreview, initialArtworkEdit } from "./ArtworkField";
@@ -28,7 +29,7 @@ const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 /** 폼 값 → 미리보기용 TestSummary */
 function previewOf(form: FormData, categories: AdminCategory[]): TestSummary & { gameUrl: string } {
   const picked = form.getAll("categorySlugs").map(String);
-  const selectedCategories = categories.filter((c) => picked.includes(c.slug));
+  const selectedCategories = categories.filter((c) => !isDurationCategory(c.slug) && picked.includes(c.slug));
   const color = str(form, "thumbnailColor") as ThumbnailColor | "";
   const font = str(form, "titleFont") as TitleFont | "";
   const shade = str(form, "shadeColor");
@@ -89,6 +90,10 @@ export function TestForm({ test, categories }: Props) {
   const testCategories = new Set(
     (test?.categories?.length ? test.categories : test?.category ? [test.category] : []).map((c) => c.slug),
   );
+  const [minutes, setMinutes] = useState(test?.durationMinutes ?? null);
+  const [manualDuration, setManualDuration] = useState<string[]>(() => [...testCategories].filter(isDurationCategory));
+  const durations = categories.filter((c) => isDurationCategory(c.slug));
+  const selectedDuration = durationCategories(minutes, manualDuration);
   const warningsText = (test?.warnings ?? []).map((w) => (w.emoji ? `${w.emoji} ${w.label}` : w.label)).join("\n");
 
   // React의 폼 action은 제출 뒤 입력값을 지운다. 실패했을 때 입력이 남도록 직접 제출한다.
@@ -124,7 +129,7 @@ export function TestForm({ test, categories }: Props) {
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1.5 text-label font-bold text-ink-2">카테고리</legend>
             <div className="flex flex-wrap gap-2">
-              {categories.map((c) => (
+              {categories.filter((c) => !isDurationCategory(c.slug)).map((c) => (
                 <label key={c.slug} className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-chip px-3.5 py-2 text-label-l has-checked:bg-brand-300 has-checked:font-bold">
                   <input type="checkbox" name="categorySlugs" value={c.slug} defaultChecked={testCategories.has(c.slug)} className="accent-primary" />
                   {c.name}
@@ -132,6 +137,35 @@ export function TestForm({ test, categories }: Props) {
               ))}
             </div>
             <span className="text-caption text-ink-3">공포(horror)를 고르면 어두운 테마와 시작 전 경고가 붙어요</span>
+          </fieldset>
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1.5 text-label font-bold text-ink-2">예상 소요 시간</legend>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="mr-2 flex items-center gap-2 text-body-s">
+                <input name="durationMinutes" type="number" aria-label="예상 소요 시간 (분)" min={0} step="any"
+                  defaultValue={test?.durationMinutes ?? ""} placeholder="예: 7" className={cx(inputClass, "max-w-24")}
+                  onChange={(e) => {
+                    e.target.setCustomValidity(e.target.valueAsNumber === 0 ? "0보다 큰 시간을 입력해 주세요." : "");
+                    setMinutes(e.target.value ? e.target.valueAsNumber : null);
+                    setManualDuration([]);
+                  }} />
+                분
+              </label>
+              {durations.map(({ slug, name }) => {
+                const checked = selectedDuration.includes(slug);
+                return (
+                  <label key={slug} className={cx("inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-label-l",
+                    checked ? "bg-brand-300 font-bold" : "bg-chip", minutes === null && "cursor-pointer")}>
+                    <input type="checkbox" name="categorySlugs" value={slug} checked={checked} disabled={minutes !== null}
+                      onChange={(e) => setManualDuration(e.target.checked ? [slug] : [])}
+                      className="accent-primary" />
+                    {minutes !== null && checked && <input type="hidden" name="categorySlugs" value={slug} />}
+                    {name}
+                  </label>
+                );
+              })}
+            </div>
+            <span className="text-caption text-ink-3">시간을 입력하면 자동으로 분류돼요. 5분이면 두 항목에 모두 포함돼요. 입력란을 비우면 직접 선택할 수 있어요.</span>
           </fieldset>
           <div className="flex flex-wrap gap-x-6 gap-y-3">
             <fieldset className="flex items-center gap-4">
@@ -197,9 +231,6 @@ export function TestForm({ test, categories }: Props) {
             <Field label="포스터 그림자 색" hint="#rrggbb. 이미지 썸네일이면 꼭 넣어 주세요">
               <input name="shadeColor" defaultValue={test?.shadeColor ?? ""} placeholder="#1a2030" pattern="#[0-9a-fA-F]{6}" className={inputClass} />
             </Field>
-            <Field label="소요 시간 (분)">
-              <input name="durationMinutes" type="number" min={1} step={1} defaultValue={test?.durationMinutes ?? ""} className={inputClass} />
-            </Field>
           </div>
           <Field label="공포 경고" hint="한 줄에 하나. 앞에 이모지를 붙일 수 있어요. 예: 😱 깜짝 놀라는 장면">
             <textarea name="warnings" defaultValue={warningsText} rows={3} className={inputClass} />
@@ -210,7 +241,7 @@ export function TestForm({ test, categories }: Props) {
       <div className="flex flex-col gap-4 lg:sticky lg:top-20">
         <Panel title="포스터 미리보기">
           <div aria-hidden inert className="mx-auto w-[220px]">
-            <TestPoster test={{ ...preview, thumbnailUrl: cardPreview }} sizes="220px" className="h-[330px]" preview />
+            <TestPoster test={{ ...preview, thumbnailUrl: cardPreview, durationLabel: durationLabel(minutes, selectedDuration) }} sizes="220px" className="h-[330px]" preview />
           </div>
         </Panel>
         {bannerPreview && (

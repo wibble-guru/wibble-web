@@ -26,7 +26,7 @@ export function shadeFor(test: TestSummary) {
   return SHADE[test.thumbnailColor ?? "sky"];
 }
 
-export const genreLine = (test: TestSummary) => test.genres.join(" · ");
+export const genreLine = (test: TestSummary) => [...test.genres, test.durationLabel].filter(Boolean).join(" · ");
 
 const shadeStyle = (test: TestSummary) => ({ "--shade": shadeFor(test) }) as CSSProperties;
 

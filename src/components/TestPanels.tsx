@@ -25,10 +25,10 @@ export function TestInfo({ test }: { test: TestDetail }) {
         {horror && <HorrorBadge />}
       </div>
       {test.description && <p className="whitespace-pre-line text-body text-ink-2">{test.description}</p>}
-      {(test.playCount > 0 || test.durationMinutes) && (
+      {(test.playCount > 0 || test.durationLabel) && (
         <p className="flex items-center gap-1 text-label text-ink-3">
           <PlayIcon />
-          {[test.playCount > 0 && `${formatCount(test.playCount)}명 참여`, test.durationMinutes && `약 ${test.durationMinutes}분`].filter(Boolean).join(" · ")}
+          {[test.playCount > 0 && `${formatCount(test.playCount)}명 참여`, test.durationLabel].filter(Boolean).join(" · ")}
         </p>
       )}
       {horror && <WarningChips warnings={test.warnings} />}

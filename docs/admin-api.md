@@ -55,6 +55,12 @@ type AdminTest = PsychologyTestResponse & Omit<TestInput, "categorySlugs" | "ban
 
 `publishedAt`은 서버가 처음 `PUBLISHED`가 될 때 정해 주세요 (사이트는 14일 안이면 NEW 배지).
 
+### 예상 소요 시간
+
+어드민 목록은 `category`와 `sort=latest|shortest|longest`를 함께 받습니다. 기본은 등록순입니다.
+
+어드민의 카테고리 관리에서 `duration-lte-5`(5분 이하), `duration-gte-5`(5분 이상)를 등록합니다. 기존 장르가 대표 카테고리로 유지되도록 테스트 폼은 시간 분류를 장르 뒤에 둡니다. `durationMinutes`에 양수를 입력하면 해당 분류가 자동으로 선택되며, 정확히 5분은 양쪽에 들어갑니다. 분이 비어 있으면 시간 분류만 선택하거나 미분류로 둘 수 있습니다. API를 직접 호출할 때는 `categorySlugs`에 시간 분류도 포함합니다.
+
 ### 카드·홈 배너 첨부
 
 홈 배너 그라데이션은 카드 그림자와 별도로 저장됩니다. 이전 클라이언트가 수정할 때 값을 생략하면 기존 설정을 유지합니다. 미설정 상태에서는 프로토콜 제로만 끄고 다른 배너는 켭니다.
