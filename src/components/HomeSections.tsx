@@ -70,17 +70,17 @@ export async function WeeklyTop() {
   );
 }
 
-/* ---------- 역대 인기 TOP: 모바일 2열 6개 → PC 4열 8개 ---------- */
+/* ---------- 역대 인기 TOP: 한 줄만 표시 (모바일 2개 → PC 4개) ---------- */
 
 export async function AllTimeTop() {
-  const tests = await getHomeRanking({ sort: "all-time", limit: 8 });
-  if (tests === null) return <PosterGridSkeleton />;
+  const tests = await getHomeRanking({ sort: "all-time", limit: 4 });
+  if (tests === null) return <PosterGridSkeleton singleRow />;
   if (!tests.length) return null;
   const artworkOrigin = getPublicApiOrigin();
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
       {tests.map((t, i) => (
-        <li key={t.slug} className={cx(i >= 6 && "hidden md:block")}>
+        <li key={t.slug} className={cx(i >= 2 && "hidden md:block")}>
           <TestPoster test={t} artworkOrigin={artworkOrigin}
             className="h-[300px] md:h-[330px]" sizes="(min-width: 1248px) 288px, (min-width: 1200px) 276px, (min-width: 768px) calc((100vw - 96px) / 4), calc((100vw - 44px) / 2)" />
         </li>
