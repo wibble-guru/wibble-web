@@ -5,7 +5,7 @@ import type { TestSummary } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { bannerShades } from "@/lib/gradients";
 import { bannerArtwork, homeArtworkSource } from "@/lib/home-artwork";
-import { isArtworkPath } from "@/lib/test-artwork";
+import { isArtworkPath, isBundledArtworkPath } from "@/lib/test-artwork";
 import { HeroSlide, TestPoster } from "./Poster";
 import { SlideRail } from "./SlideRail";
 import { PosterGridSkeleton, PosterRailSkeleton } from "./Skeletons";
@@ -24,7 +24,8 @@ function bannerFor(test: TestSummary, priority: boolean) {
 
   return {
     test: { ...test, thumbnailUrl: responsive?.src ?? fallback, shadeColor: shades.shadeColor },
-    unoptimized: uploaded || !!artwork.srcSet,
+    // 번들 이미지는 입장 쿠키를 가지는 브라우저 요청으로 직접 불러온다.
+    unoptimized: uploaded || isBundledArtworkPath(imageUrl) || !!artwork.srcSet,
     srcSet: artwork.srcSet ?? responsive?.srcSet,
     imageClassName: artwork.imageClassName,
     leftShade: shades.leftShade,

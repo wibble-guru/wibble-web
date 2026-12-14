@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { CategoryIconKey } from "@/lib/category-icons";
 import { ID_PATTERN } from "@/lib/ids";
 import { durationLabel } from "@/lib/test-duration";
-import { isArtworkPath } from "@/lib/test-artwork";
+import { isArtworkPath, SATOORI_ARTWORK } from "@/lib/test-artwork";
 import {
   BannerShadeColorSchema,
   HexColorSchema,
@@ -102,13 +102,16 @@ function isRecent(publishedAt: string | null | undefined) {
 export function toTestSummary(t: ApiTest): TestSummary {
   const cats = categoriesOf(t);
   const horror = cats.some((c) => c.slug === "horror");
+  const bundled = t.slug === SATOORI_ARTWORK.slug ? SATOORI_ARTWORK : null;
+  const card = isArtworkPath(t.cardImagePath, t.slug, "card") ? t.cardImagePath : t.thumbnailUrl;
+  const banner = isArtworkPath(t.bannerImagePath, t.slug, "banner") ? t.bannerImagePath : null;
   return {
     slug: t.slug,
     title: t.title,
     description: t.description ?? "",
     emoji: t.emoji ?? (horror ? null : (cats.map((c) => CATEGORY_LOOKS[c.slug]?.emoji).find(Boolean) ?? null)),
-    thumbnailUrl: isArtworkPath(t.cardImagePath, t.slug, "card") ? t.cardImagePath : t.thumbnailUrl ?? null,
-    bannerImageUrl: isArtworkPath(t.bannerImagePath, t.slug, "banner") ? t.bannerImagePath : null,
+    thumbnailUrl: card ?? bundled?.card ?? null,
+    bannerImageUrl: banner ?? bundled?.banner ?? null,
     bannerGradient: t.bannerGradient,
     cardGradient: t.cardGradient,
     bannerShadeColor: t.bannerShadeColor,

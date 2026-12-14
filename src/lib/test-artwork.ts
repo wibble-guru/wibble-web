@@ -1,5 +1,15 @@
 import { ID_PATTERN, isValidId } from "@/lib/ids";
 
+export const SATOORI_ARTWORK = {
+  slug: "satoori-exam",
+  card: "/artwork/satoori-exam/poster.webp",
+  banner: "/artwork/satoori-exam/banner.webp",
+} as const;
+
+export function isBundledArtworkPath(path: unknown): boolean {
+  return path === SATOORI_ARTWORK.card || path === SATOORI_ARTWORK.banner;
+}
+
 export const artworkSlots = ["card", "banner"] as const;
 export type ArtworkSlot = (typeof artworkSlots)[number];
 
