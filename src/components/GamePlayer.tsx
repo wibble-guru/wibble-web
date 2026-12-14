@@ -135,11 +135,19 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
       if (!frame || event.source !== frame || event.origin !== gameOrigin) return;
       if (!isGameMessage(event.data)) return;
       if (event.data.type === "ready") {
-        const init: HostMessage = { source: "psytest-host", type: "init", slug, theme };
+        const init: HostMessage = { source: "psytest-host", type: "init", slug, theme, resultLink: true };
         frame.postMessage(init, gameOrigin);
       } else {
         const id = playId.current ?? crypto.randomUUID();
         const path = sharedResultPath(slug, id, event.data.resultId, event.data.result);
+        if (event.data.type === "result-link") {
+          const reply: HostMessage = {
+            source: "psytest-host", type: "result-link", requestId: event.data.requestId,
+            url: new URL(path, window.location.origin).href,
+          };
+          frame.postMessage(reply, gameOrigin);
+          return;
+        }
         onResult();
         // 전체화면으로 끝낸 판이면 전체화면을 먼저 끝내고 결과 페이지로 간다
         if (document.fullscreenElement) {

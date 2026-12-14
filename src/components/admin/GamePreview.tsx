@@ -35,17 +35,28 @@ export function GamePreview({ gameUrl, slug, theme }: { gameUrl: string; slug: s
 
   useEffect(() => {
     if (!shown || !origin) return;
+    const previewPlayId = crypto.randomUUID();
     let greeted = false;
     function onMessage(event: MessageEvent) {
       const frame = frameRef.current?.contentWindow;
       if (!frame || event.source !== frame || event.origin !== origin || !isGameMessage(event.data)) return;
       if (event.data.type === "ready") {
-        const init: HostMessage = { source: "psytest-host", type: "init", slug, theme };
+        const init: HostMessage = { source: "psytest-host", type: "init", slug, theme, resultLink: true };
         frame.postMessage(init, origin);
         if (!greeted) setLog((l) => [...l, "ready 받음 → init 보냄"]);
         greeted = true;
       } else {
         const { resultId, result } = event.data;
+        if (event.data.type === "result-link") {
+          const path = sharedResultPath(slug, previewPlayId, resultId, result);
+          const reply: HostMessage = {
+            source: "psytest-host", type: "result-link", requestId: event.data.requestId,
+            url: new URL(path, window.location.origin).href,
+          };
+          frame.postMessage(reply, origin);
+          setLog((l) => [...l, `결과 공유 링크 전달: ${resultId}`]);
+          return;
+        }
         const path = decodeURIComponent(sharedResultPath(slug, "{playId}", resultId, result).replace(/\+/g, " "));
         setLog((l) => [...l, `결과: ${resultId} (사이트라면 ${path}로 이동)`]);
       }

@@ -76,8 +76,10 @@ Content-Type: application/json
 | 방향 | 메시지 |
 |---|---|
 | 게임 → 사이트 | `{ source: "psytest-game", type: "ready" }` — `init`을 받을 때까지 300ms마다 반복 |
-| 사이트 → 게임 | `{ source: "psytest-host", type: "init", slug, theme }` — 이 메시지의 `event.origin`이 사이트 주소 |
+| 사이트 → 게임 | `{ source: "psytest-host", type: "init", slug, theme, resultLink: true }` — 이 메시지의 `event.origin`이 사이트 주소 |
 | 게임 → 사이트 | `{ source: "psytest-game", type: "result", resultId, result? }` — `init`에서 받은 origin으로만 전송 |
+
+성적표 화면에서 직접 공유하는 게임은 `init.resultLink`를 확인한 뒤 `{ source: "psytest-game", type: "result-link", requestId, resultId, result? }`로 공유 주소를 요청할 수 있습니다. 사이트는 `{ source: "psytest-host", type: "result-link", requestId, url }`로 결과 주소를 보내고, 현재 게임 화면을 유지합니다. `requestId`는 요청과 응답을 대조하는 ID입니다.
 
 사이트는 `gameUrl`과 같은 origin에서, 해당 iframe이 보낸 메시지만 받습니다.
 
