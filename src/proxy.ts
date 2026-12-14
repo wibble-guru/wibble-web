@@ -1,8 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { PREVIEW_COOKIE, validPreviewSession } from "@/lib/preview";
+import { satooriSharePreview } from "@/lib/share-preview";
 
 const ADMIN_COOKIE = "wibble_admin";
-const assets = new Set(["/wibble-logo.png", "/wibble-gate-pc.svg", "/wibble-gate-mobile.svg", "/favicon.ico", "/icon.png", "/apple-icon.png"]);
+const assets = new Set(["/wibble-logo.png", "/wibble-gate-pc.svg", "/wibble-gate-mobile.svg", "/favicon.ico", "/icon.png", "/apple-icon.png", satooriSharePreview.imagePath]);
 
 function privateResponse(response: NextResponse) {
   response.headers.set("Cache-Control", "private, no-store");
@@ -15,7 +16,7 @@ export function proxy(request: NextRequest) {
   if (assets.has(pathname) || (pathname === "/_next/image" && request.nextUrl.searchParams.get("url") === "/wibble-logo.png")) {
     return NextResponse.next();
   }
-  if (pathname === "/access" || pathname === "/access/enter" ||
+  if (pathname === "/access" || pathname === "/access/enter" || pathname === satooriSharePreview.gatePath ||
       (pathname === "/api/revalidate" && request.method === "POST")) {
     return privateResponse(NextResponse.next());
   }
@@ -23,6 +24,10 @@ export function proxy(request: NextRequest) {
   if (!validPreviewSession(request.cookies.get(PREVIEW_COOKIE)?.value)) {
     if (pathname.startsWith("/api/") || pathname === "/_next/image" || !["GET", "HEAD"].includes(request.method)) {
       return privateResponse(new NextResponse(null, { status: 401 }));
+    }
+    if (pathname === satooriSharePreview.gamePath && !search) {
+      // 입장 전에는 공유 주소에서 공개 메타데이터와 입장 폼만 제공한다.
+      return privateResponse(NextResponse.rewrite(new URL(satooriSharePreview.gatePath, request.url)));
     }
     const url = new URL("/access", request.url);
     if (pathname !== "/" || search) url.searchParams.set("next", pathname + search);
