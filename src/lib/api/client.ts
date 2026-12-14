@@ -1,4 +1,5 @@
 import "server-only";
+import { previewApiKey } from "@/lib/preview";
 import { z } from "zod";
 
 /** 환경 변수 누락 등 설정 문제 */
@@ -49,13 +50,16 @@ type RequestOptions = {
   accept?: string;
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
+  /** 입장 확인과 카탈로그 요청에만 서버 인증 헤더를 붙인다. */
+  preview?: boolean;
   /** 기본은 WIBBLE_API_TOKEN. 어드민 API는 WIBBLE_ADMIN_TOKEN을 넘긴다 */
   token?: string;
 };
 
-export async function request(path: string, { query, method = "GET", body, token = process.env.WIBBLE_API_TOKEN, accept = "application/json" }: RequestOptions = {}) {
+export async function request(path: string, { query, method = "GET", body, preview, token = process.env.WIBBLE_API_TOKEN, accept = "application/json" }: RequestOptions = {}) {
   const url = buildUrl(path, query);
   const headers: Record<string, string> = { Accept: accept };
+  if (preview) headers["X-Wibble-Preview"] = previewApiKey();
   if (token) headers.Authorization = `Bearer ${token}`;
   const payload = body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body);
   if (typeof payload === "string") headers["Content-Type"] = "application/json";
@@ -63,6 +67,7 @@ export async function request(path: string, { query, method = "GET", body, token
   try {
     return await fetch(url, {
       method,
+      redirect: preview ? "error" : "follow",
       headers,
       body: payload,
       signal: AbortSignal.timeout(timeout),
@@ -89,14 +94,14 @@ export async function parse<S extends z.ZodType>(response: Response, path: strin
 
 /** GET 요청. 2xx가 아니면 오류를 던진다. */
 export async function apiGet<S extends z.ZodType>(path: string, schema: S, query?: Record<string, QueryValue>) {
-  const response = await request(path, { query });
+  const response = await request(path, { query, preview: true });
   if (!response.ok) throw new ApiRequestError(`API ${path}: HTTP ${response.status}`, path, response.status);
   return parse(response, path, schema);
 }
 
 /** GET 요청. 404면 null을 돌려준다 (없는 테스트/결과 → notFound 처리용). */
 export async function apiGetOrNull<S extends z.ZodType>(path: string, schema: S, query?: Record<string, QueryValue>) {
-  const response = await request(path, { query });
+  const response = await request(path, { query, preview: true });
   if (response.status === 404) return null;
   if (!response.ok) throw new ApiRequestError(`API ${path}: HTTP ${response.status}`, path, response.status);
   return parse(response, path, schema);

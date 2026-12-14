@@ -1,7 +1,8 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { PHASE_PRODUCTION_BUILD } from "next/constants";
-import { connection } from "next/server";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { PREVIEW_COOKIE, validPreviewSession } from "@/lib/preview";
 import type { DurationSort } from "@/lib/test-duration";
 import { isValidId } from "@/lib/ids";
 import { ApiContractError, apiGet, apiGetOrNull, ApiRequestError, getPublicApiOrigin } from "./client";
@@ -13,11 +14,10 @@ import { ApiCategorySchema, ApiTestPageSchema, ApiTestSchema, toCategory, toTest
  * Wibble API(/api/psychology-…) 응답을 wibble.ts에서 화면용 형식으로 바꿔 돌려준다.
  * 서버에서 데이터가 바뀌면 POST /api/revalidate 로 아래 태그를 알려주면 된다 (docs/api.md).
  *
- * 홈 대표 배너만 공개 API에서 미리 읽어 브라우저가 첫 HTML에서 이미지를 발견하게 한다.
- * 다른 목록·상세와 빌드에서 접근할 수 없는 내부 API는 요청 시점에 읽는다.
+ * 캐시를 읽기 전 요청별 입장 권한을 확인한다. 쿠키는 공유 캐시에 넣지 않는다.
  */
-async function requestTimeOnlyDuringBuild() {
-  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD || !process.env.WIBBLE_API_URL) await connection();
+async function requirePreview() {
+  if (!validPreviewSession((await cookies()).get(PREVIEW_COOKIE)?.value)) redirect("/access");
 }
 export const cacheTags = {
   categories: "categories",
@@ -39,7 +39,7 @@ const TESTS = "/api/psychology-tests";
 const SCAN_SIZE = 100;
 
 export async function getCategories() {
-  await requestTimeOnlyDuringBuild();
+  await requirePreview();
   return cachedGetCategories();
 }
 
@@ -52,21 +52,22 @@ async function cachedGetCategories() {
 }
 
 export async function getTests(query: TestListQuery = {}) {
-  await requestTimeOnlyDuringBuild();
+  await requirePreview();
   return cachedGetTests(query);
 }
 
 export async function getHomeRanking(query: TestListQuery) {
-  await requestTimeOnlyDuringBuild();
+  await requirePreview();
   return cachedHomeRanking(query);
 }
 
 export async function getInitialFeaturedTests(): Promise<TestSummary[] | null> {
+  await requirePreview();
   return getPublicApiOrigin() ? cachedFeaturedTests("initial") : null;
 }
 
 export async function retryFeaturedTests(): Promise<TestSummary[] | null> {
-  await connection();
+  await requirePreview();
   return cachedFeaturedTests("request");
 }
 
@@ -135,7 +136,7 @@ async function fetchTests(params: { sort: string; period?: string; category?: st
 }
 
 export async function searchTests(q: string, limit = 30) {
-  await requestTimeOnlyDuringBuild();
+  await requirePreview();
   return cachedSearchTests(q, limit);
 }
 
@@ -152,7 +153,7 @@ async function cachedSearchTests(q: string, limit = 30) {
 }
 
 export async function getTest(slug: string) {
-  await requestTimeOnlyDuringBuild();
+  await requirePreview();
   return cachedGetTest(slug);
 }
 
@@ -166,7 +167,7 @@ async function cachedGetTest(slug: string) {
 }
 
 export async function getRecommendations(slug: string, limit = 4) {
-  await requestTimeOnlyDuringBuild();
+  await requirePreview();
   return cachedGetRecommendations(slug, limit);
 }
 
