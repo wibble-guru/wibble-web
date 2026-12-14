@@ -5,11 +5,11 @@ import { EntryGate } from "../EntryGate";
 
 const { gamePath, imagePath, title, description } = satooriSharePreview;
 const sharePreviewImage = {
-  url: absoluteUrl(imagePath),
+  url: absoluteUrl(`${imagePath}?v=2`),
   width: 1200,
   height: 630,
   type: "image/jpeg",
-  alt: "경상도 사투리 시험지를 푸는 호랑이",
+  alt: "고글을 쓴 위블 캐릭터가 사투리 고사 답안에 빨간 동그라미를 그리는 모습",
 };
 
 export const metadata: Metadata = {
