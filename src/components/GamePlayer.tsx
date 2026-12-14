@@ -8,7 +8,6 @@ import { cx } from "@/lib/format";
 import { isGameMessage, type HostMessage } from "@/lib/game-bridge";
 import { sharedResultPath } from "@/lib/shared-result";
 import { MaximizeIcon, MinimizeIcon, RestartIcon } from "./icons";
-import styles from "./GamePlayer.module.css";
 
 type Props = {
   slug: string;
@@ -63,7 +62,7 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
         ref={stageRef}
         className={cx(
           "relative h-[calc(100dvh-76px)] min-h-[480px] overflow-hidden rounded-xl md:aspect-video md:h-auto md:min-h-0 md:rounded-2xl",
-          slug === "constellation-post-office" && styles.postOffice,
+          slug === "constellation-post-office" && "post-office-stage",
           "[&:fullscreen]:h-screen [&:fullscreen]:w-screen [&:fullscreen]:rounded-none",
           horror ? "bg-horror" : "bg-brand-100",
         )}
