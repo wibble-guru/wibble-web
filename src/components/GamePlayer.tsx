@@ -1,5 +1,6 @@
 "use client";
 
+import { useGameLaunch } from "./useGameLaunch";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import type { Theme } from "@/lib/api/schemas";
@@ -115,6 +116,7 @@ type FrameProps = Omit<Props, "gameUrl"> & { gameUrl: string; onStart: () => str
 
 function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  useGameLaunch(iframeRef, new URL(gameUrl).origin);
   const router = useRouter();
   const playId = useRef<string | null>(null);
 

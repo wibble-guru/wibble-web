@@ -5,6 +5,8 @@ import type { Theme } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { isGameMessage, type HostMessage } from "@/lib/game-bridge";
 import { sharedResultPath } from "@/lib/shared-result";
+import { launchSlug } from "@/lib/game-launch";
+import { useGameLaunch } from "../useGameLaunch";
 import { buttonClass } from "./ui";
 
 type Device = "mobile" | "pc";
@@ -29,6 +31,7 @@ export function GamePreview({ gameUrl, slug, theme }: { gameUrl: string; slug: s
   const [log, setLog] = useState<string[]>([]);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const origin = shown ? originOf(shown) : null;
+  useGameLaunch(frameRef, origin);
 
   useEffect(() => {
     if (!shown || !origin) return;
@@ -72,7 +75,7 @@ export function GamePreview({ gameUrl, slug, theme }: { gameUrl: string; slug: s
             </button>
           ))}
         </div>
-        {shown && <a href={shown} target="_blank" rel="noreferrer" className="text-label text-ink-3 hover:text-ink">새 탭 ↗</a>}
+        {shown && origin && !launchSlug(origin) && <a href={shown} target="_blank" rel="noreferrer" className="text-label text-ink-3 hover:text-ink">새 탭 ↗</a>}
       </div>
       {shown && origin && (
         <>
