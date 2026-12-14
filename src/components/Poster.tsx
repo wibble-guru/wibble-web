@@ -4,7 +4,7 @@ import { preload } from "react-dom";
 import type { TestSummary, ThumbnailColor } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { bannerGradientEnabled, homeArtworkSource } from "@/lib/home-artwork";
-import { isArtworkPath } from "@/lib/test-artwork";
+import { isArtworkPath, isBundledArtworkPath } from "@/lib/test-artwork";
 import { titleFontStyle } from "@/lib/title-fonts";
 import { TestBadges, THUMB_BG, isHorror } from "./TestBits";
 import { TestLink } from "./TestLink";
@@ -65,7 +65,7 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
       {responsive && image ? (
         <picture><img {...image} alt="" srcSet={responsive.srcSet} sizes={sizes} /></picture>
       ) : src ? (
-        <Image src={src} alt="" fill sizes={sizes} loading={loading} unoptimized={preview || uploaded}
+        <Image src={src} alt="" fill sizes={sizes} loading={loading} unoptimized={preview || uploaded || isBundledArtworkPath(thumbnail)}
           className={imageClassName} />
       ) : (
         <>

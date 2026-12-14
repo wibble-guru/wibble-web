@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { categoryIconKeys } from "@/lib/category-icons";
 import { ID_PATTERN } from "@/lib/ids";
-import { isArtworkPath } from "@/lib/test-artwork";
+import { isArtworkPath, isBundledArtworkPath } from "@/lib/test-artwork";
 import { titleFontKeys } from "@/lib/title-fonts";
 
 /*
@@ -12,7 +12,7 @@ import { titleFontKeys } from "@/lib/title-fonts";
 
 const id = z.string().regex(ID_PATTERN, "영문·숫자·-·_ 로 된 1~64자여야 해요");
 const optionalUrl = z.url().nullish().catch(null);
-const artworkPathSchema = z.string().refine((path) => isArtworkPath(path));
+const artworkPathSchema = z.string().refine((path) => isArtworkPath(path) || isBundledArtworkPath(path));
 const optionalText = z.string().trim().min(1).nullish().catch(null);
 
 export const thumbnailColors = ["sky", "pink", "lemon", "mint", "lilac", "peach"] as const;
