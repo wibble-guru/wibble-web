@@ -2,10 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { isLaunchTicket, launchSlug, requestedGame } from "../src/lib/game-launch.ts";
 
-test("세 운영 주소만 자신의 실행권을 받을 수 있다", () => {
+test("등록된 운영 주소만 자신의 실행권을 받을 수 있다", () => {
   assert.equal(launchSlug("https://wibble-protocol-zero.vercel.app"), "protocol-zero");
   assert.equal(launchSlug("https://wibble-store.vercel.app"), "midnight-store");
   assert.equal(launchSlug("https://wibble-court-ten.vercel.app"), "12-minute-confession");
+  assert.equal(launchSlug("https://wibble-velvet-tarot.vercel.app"), "velvet-tarot");
+  assert.equal(launchSlug("https://wibble-velvet-tarot.vercel.app.example.org"), undefined);
   for (const origin of ["http://wibble-store.vercel.app", "https://wibble-store.vercel.app.example.org", "null", ""]) {
     assert.equal(launchSlug(origin), undefined);
   }
