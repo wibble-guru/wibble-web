@@ -31,7 +31,7 @@ export default async function HomePage() {
 
       <section className="flex flex-col gap-3.5 md:gap-5">
         <SectionHeader title="역대 인기 TOP" href="/tests?sort=popular" />
-        <Suspense fallback={<PosterGridSkeleton />}>
+        <Suspense fallback={<PosterGridSkeleton singleRow />}>
           <AllTimeTop />
         </Suspense>
       </section>

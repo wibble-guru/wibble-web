@@ -19,11 +19,13 @@ export function PosterRailSkeleton() {
 }
 
 /** 포스터 그리드: 모바일 2열 → PC 4열 */
-export function PosterGridSkeleton({ count = 8 }: { count?: number }) {
+export function PosterGridSkeleton({ singleRow = false }: { singleRow?: boolean }) {
+  const count = singleRow ? 4 : 8;
+  const mobileCount = singleRow ? 2 : 6;
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
       {Array.from({ length: count }, (_, i) => (
-        <Block key={i} className={cx("h-[300px] rounded-xl md:h-[330px]", i >= 6 && "hidden md:block")} />
+        <Block key={i} className={cx("h-[300px] rounded-xl md:h-[330px]", i >= mobileCount && "hidden md:block")} />
       ))}
     </div>
   );
