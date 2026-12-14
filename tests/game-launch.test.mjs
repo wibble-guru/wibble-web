@@ -1,0 +1,27 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { isLaunchTicket, launchSlug, requestedGame } from "../src/lib/game-launch.ts";
+
+test("세 운영 주소만 자신의 실행권을 받을 수 있다", () => {
+  assert.equal(launchSlug("https://wibble-protocol-zero.vercel.app"), "protocol-zero");
+  assert.equal(launchSlug("https://wibble-store.vercel.app"), "midnight-store");
+  assert.equal(launchSlug("https://wibble-court-ten.vercel.app"), "12-minute-confession");
+  for (const origin of ["http://wibble-store.vercel.app", "https://wibble-store.vercel.app.example.org", "null", ""]) {
+    assert.equal(launchSlug(origin), undefined);
+  }
+});
+
+test("다른 창과 다른 게임, 일반 게임 메시지에는 실행권을 전달하지 않는다", () => {
+  const frame = {};
+  const origin = "https://wibble-store.vercel.app";
+  const message = { origin, source: frame, data: { type: "wibble:launch-request" } };
+  assert.equal(requestedGame(message, frame, origin), "midnight-store");
+  assert.equal(requestedGame(message, {}, origin), undefined);
+  assert.equal(requestedGame(message, frame, "https://wibble-protocol-zero.vercel.app"), undefined);
+  assert.equal(requestedGame({ ...message, data: { type: "ready" } }, frame, origin), undefined);
+});
+
+test("형식이 맞지 않는 실행권은 거절한다", () => {
+  assert.equal(isLaunchTicket("b".repeat(64)), true);
+  for (const value of ["", "0".repeat(63), "z".repeat(64), null, {}]) assert.equal(isLaunchTicket(value), false);
+});
