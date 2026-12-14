@@ -1,0 +1,21 @@
+/* 짧은 화면에서도 별자리 우체국의 편지와 조작 버튼을 함께 보여 준다. */
+@media (height < 560px) {
+  .postOffice:not(:fullscreen) {
+    min-height: 420px;
+  }
+}
+
+@media (orientation: landscape) and (height < 560px) {
+  .postOffice:not(:fullscreen) {
+    min-height: 240px;
+  }
+}
+
+/* 가로로 돌려 PC 메뉴가 뜨면 본문 위 여백을 40px에서 8px로 줄인다.
+   메뉴 76px와 게임 위아래 여백 8px씩을 뺀 공간만 사용한다. */
+@media (width >= 48rem) and (height < 560px) {
+  .postOffice:not(:fullscreen) {
+    margin-top: -2rem;
+    max-height: calc(100dvh - 92px);
+  }
+}
