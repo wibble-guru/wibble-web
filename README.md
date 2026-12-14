@@ -15,8 +15,9 @@ pnpm dev
 앱 안에 목업 데이터는 없습니다. 모든 콘텐츠는 `WIBBLE_API_URL`의 서버에서 가져오며,
 서버가 구현할 엔드포인트와 응답 형식은 **[docs/api.md](docs/api.md)** 에 정리되어 있습니다.
 
-> 홈 대표 배너는 빌드 시 운영 공개 API에 연결되면 첫 HTML에 포함됩니다. 빌드와 실행에서 같은 `WIBBLE_API_URL`을 사용하세요. 빌드에서 API에 연결할 수 없거나 내부 주소를 쓰는 환경에서는 방문 시 불러옵니다.
-> 테스트·결과 페이지는 빌드에 포함되지 않고, 첫 방문 때 만들어져 캐시됩니다 (서버에 새 테스트를 추가해도 재배포 없이 바로 열림).
+사전 공개 중에는 `/access`에서 입장합니다. `WIBBLE_ADMIN_TOKEN`은 API와 웹에 동일한 서버 전용 값을 넣고 입장 코드는 API에만 설정하세요. 로컬 개발에는 별도 값을 씁니다. 운영에서는 Vercel이 설정한 접속 주소를 사용하며 개발 모드에서는 로컬 시도 횟수를 공유합니다.
+
+홈 배너를 비롯한 카탈로그는 요청별로 입장 쿠키를 확인한 후 서버 캐시에서 읽습니다. 입장은 24시간 유지되며 어드민에는 별도 로그인이 필요합니다. 별도로 배포된 게임의 자체 도메인은 이 입장 제한에 포함되지 않습니다.
 
 ## 환경 변수
 
@@ -31,7 +32,7 @@ pnpm dev
 | `NEXT_PUBLIC_KAKAO_JS_KEY` | | 카카오 JavaScript 키 (Kakao Developers에 도메인 등록 필요) |
 | `ADMIN_PASSWORD` | | 어드민(`/admin`) 로그인 비밀번호. 비우면 어드민 꺼짐 |
 | `ADMIN_SESSION_SECRET` | | 어드민 로그인 쿠키 서명 키 (기본: 비밀번호에서 생성) |
-| `WIBBLE_ADMIN_TOKEN` | | Wibble API 어드민 엔드포인트 토큰 ([docs/admin-api.md](docs/admin-api.md)) |
+| `WIBBLE_ADMIN_TOKEN` | ✓ | 입장용 키를 파생하는 서버 비밀값 겸 어드민 API 토큰 ([docs/admin-api.md](docs/admin-api.md)) |
 
 ## 화면
 

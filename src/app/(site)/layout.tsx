@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Footer } from "@/components/Chrome";
 import { PcNav } from "@/components/PcNav";
 
@@ -12,7 +13,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       <div className="contents" data-site-chrome>
         <PcNav />
       </div>
-      <div className="flex flex-1 flex-col">{children}</div>
+      <div className="flex flex-1 flex-col"><Suspense fallback={null}>{children}</Suspense></div>
       <div className="contents" data-site-chrome>
         <Footer />
       </div>
