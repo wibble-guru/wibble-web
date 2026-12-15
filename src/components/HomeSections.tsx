@@ -54,7 +54,7 @@ export function Hero({ featured }: { featured: TestSummary[] }) {
 /* ---------- 이번 주 인기 TOP: 모바일 가로 스크롤 → PC 5열 ---------- */
 
 export async function WeeklyTop() {
-  const tests = await getHomeRanking({ sort: "popular", limit: 10 });
+  const tests = await getHomeRanking({ sort: "popular", limit: 7 });
   if (tests === null) return <PosterRailSkeleton />;
   if (!tests.length) return null;
   const artworkOrigin = getPublicApiOrigin();
