@@ -4,6 +4,7 @@ import { HeroSkeleton, PosterGridSkeleton, PosterRailSkeleton } from "@/componen
 import { SectionHeader } from "@/components/TestBits";
 import { getPublicApiOrigin } from "@/lib/api/client";
 import { getInitialFeaturedTests, retryFeaturedTests } from "@/lib/api/queries";
+import { testsPath } from "@/lib/site";
 
 // 전체 테스트와 같은 5분 동안 홈으로 돌아올 때 배너와 순위를 재사용한다.
 export const unstable_dynamicStaleTime = 300;
@@ -26,14 +27,14 @@ export default async function HomePage() {
       ) : <Hero featured={featured} />}
 
       <section className="flex flex-col gap-3.5 md:gap-5">
-        <SectionHeader title="이번 주 인기 TOP" href="/tests?sort=popular" />
+        <SectionHeader title="이번 주 인기 TOP" href={testsPath("popular")} />
         <Suspense fallback={<PosterRailSkeleton />}>
           <WeeklyTop />
         </Suspense>
       </section>
 
       <section className="flex flex-col gap-3.5 md:gap-5">
-        <SectionHeader title="역대 인기 TOP" href="/tests?sort=popular" />
+        <SectionHeader title="역대 인기 TOP" href={testsPath("popular")} />
         <Suspense fallback={<PosterGridSkeleton singleRow />}>
           <AllTimeTop />
         </Suspense>

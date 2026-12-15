@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { PREVIEW_COOKIE, validPreviewSession } from "@/lib/preview";
+import { DEFAULT_TEST_SORT } from "@/lib/site";
 import type { DurationSort } from "@/lib/test-duration";
 import { isValidId } from "@/lib/ids";
 import { ApiContractError, apiGet, apiGetOrNull, ApiRequestError, getPublicApiOrigin } from "./client";
@@ -125,7 +126,7 @@ async function cachedGetTests(query: TestListQuery = {}) {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.tests);
-  const sort = SORT_PARAMS[query.sort ?? "new"];
+  const sort = SORT_PARAMS[query.sort ?? DEFAULT_TEST_SORT];
   const items = await collectCatalog((page) =>
     apiGet(TESTS, ApiTestPageSchema, { ...sort, category: query.category, size: SCAN_SIZE, page }),
   );

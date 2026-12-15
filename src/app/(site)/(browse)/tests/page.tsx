@@ -6,7 +6,7 @@ import { ChipsSkeleton, PosterGridSkeleton } from "@/components/Skeletons";
 import { EmptyState } from "@/components/TestBits";
 import { getPublicApiOrigin } from "@/lib/api/client";
 import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
-import { testsPath } from "@/lib/site";
+import { DEFAULT_TEST_SORT, testsPath } from "@/lib/site";
 import { isDurationSort } from "@/lib/test-duration";
 import { SortLink } from "./SortLink";
 
@@ -18,7 +18,7 @@ export const unstable_dynamicStaleTime = 300;
 type Props = PageProps<"/tests">;
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const toSort = (v: string | undefined): TestSort => (v === "popular" || isDurationSort(v) ? v : "new");
+const toSort = (v: string | undefined): TestSort => (v === "new" || isDurationSort(v) ? v : DEFAULT_TEST_SORT);
 
 export default function TestsPage({ searchParams }: Props) {
   const artworkOrigin = getPublicApiOrigin();
