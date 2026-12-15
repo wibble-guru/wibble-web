@@ -5,6 +5,9 @@ import { SectionHeader } from "@/components/TestBits";
 import { getPublicApiOrigin } from "@/lib/api/client";
 import { getInitialFeaturedTests, retryFeaturedTests } from "@/lib/api/queries";
 
+// 전체 테스트와 같은 5분 동안 홈으로 돌아올 때 배너와 순위를 재사용한다.
+export const unstable_dynamicStaleTime = 300;
+
 async function RetryingHero() {
   const featured = await retryFeaturedTests();
   return featured === null ? <HeroSkeleton /> : <Hero featured={featured} />;
