@@ -29,7 +29,7 @@ async function TestsBody({ searchParams }: Pick<Props, "searchParams">) {
   const sp = await searchParams;
   const sort = toSort(first(sp.sort));
   const category = first(sp.category);
-  const [tests, categories] = await Promise.all([getTests({ sort, category, limit: 60 }), getCategories()]);
+  const [tests, categories] = await Promise.all([getTests({ sort, category }), getCategories()]);
   const known = !category || categories.some((c) => c.slug === category);
   const shown = known ? tests : [];
   return (

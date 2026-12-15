@@ -2,10 +2,12 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { PREVIEW_COOKIE, validPreviewSession } from "@/lib/preview";
 import type { DurationSort } from "@/lib/test-duration";
 import { isValidId } from "@/lib/ids";
 import { ApiContractError, apiGet, apiGetOrNull, ApiRequestError, getPublicApiOrigin } from "./client";
+import { collectCatalog } from "./catalog-pages";
 import type { TestSummary } from "./schemas";
 import { ApiCategorySchema, ApiTestPageSchema, ApiTestSchema, toCategory, toTestDetail, toTestSummary } from "./wibble";
 
@@ -17,6 +19,8 @@ import { ApiCategorySchema, ApiTestPageSchema, ApiTestSchema, toCategory, toTest
  * 캐시를 읽기 전 요청별 입장 권한을 확인한다. 쿠키는 공유 캐시에 넣지 않는다.
  */
 async function requirePreview() {
+  // 입장 만료 시각은 사전 렌더링 이후 실제 요청 시점에 검사한다.
+  await connection();
   if (!validPreviewSession((await cookies()).get(PREVIEW_COOKIE)?.value)) redirect("/access");
 }
 export const cacheTags = {
@@ -31,11 +35,11 @@ export type TestSort = "new" | "popular" | "all-time" | DurationSort;
 export type TestListQuery = {
   category?: string;
   sort?: TestSort;
-  limit?: number;
 };
+type HomeRankingQuery = { sort: "popular" | "all-time"; limit: number };
 
 const TESTS = "/api/psychology-tests";
-/** 검색·추천처럼 서버에 전용 API가 없는 기능은 목록을 이만큼 받아와 프론트에서 거른다 (서버 최대 100) */
+/** 목록 API의 최대 페이지 크기. 검색·추천·배너는 첫 페이지만 사용한다. */
 const SCAN_SIZE = 100;
 
 export async function getCategories() {
@@ -56,7 +60,7 @@ export async function getTests(query: TestListQuery = {}) {
   return cachedGetTests(query);
 }
 
-export async function getHomeRanking(query: TestListQuery) {
+export async function getHomeRanking(query: HomeRankingQuery) {
   await requirePreview();
   return cachedHomeRanking(query);
 }
@@ -108,14 +112,18 @@ async function cachedGetTests(query: TestListQuery = {}) {
   "use cache";
   cacheLife("hours");
   cacheTag(cacheTags.tests);
-  return fetchTestList(query);
+  const sort = SORT_PARAMS[query.sort ?? "new"];
+  const items = await collectCatalog((page) =>
+    apiGet(TESTS, ApiTestPageSchema, { ...sort, category: query.category, size: SCAN_SIZE, page }),
+  );
+  return items.map(toTestSummary);
 }
 
-async function cachedHomeRanking(query: TestListQuery) {
+async function cachedHomeRanking(query: HomeRankingQuery) {
   "use cache";
   cacheTag(cacheTags.tests);
   try {
-    const tests = await fetchTestList(query);
+    const tests = await fetchTests({ ...SORT_PARAMS[query.sort], size: query.limit });
     cacheLife("hours");
     return tests;
   } catch (error) {
@@ -123,11 +131,6 @@ async function cachedHomeRanking(query: TestListQuery) {
     cacheLife("seconds");
     return null;
   }
-}
-
-async function fetchTestList(query: TestListQuery) {
-  const sort = SORT_PARAMS[query.sort ?? "new"];
-  return fetchTests({ ...sort, category: query.category, size: query.limit ?? 20 });
 }
 
 async function fetchTests(params: { sort: string; period?: string; category?: string; size: number }) {

@@ -23,6 +23,8 @@
 | `POST /api/psychology-tests/{slug}/views` `{ entryId }` | 테스트 화면이 열릴 때 (진입마다 새 UUID) |
 | `POST /api/psychology-tests/{slug}/starts` `{ entryId, playId }` | 게임 iframe을 띄울 때 (공포 테스트는 경고에 동의한 뒤, "처음부터"마다 새 playId) |
 
+전체 테스트는 모든 정렬과 카테고리에서 `size=100`으로 첫 페이지부터 `hasNext`가 참인 동안 다음 페이지를 이어서 조회합니다. 홈은 이번 주 인기 7개(PC 5개), 역대 인기 4개(모바일 2개)만 표시합니다.
+
 서버에 아직 없어서 프론트가 대신하는 것:
 
 | 기능 | 지금 동작 |
