@@ -28,6 +28,7 @@ const HOME_ARTWORK = new Map<string, {
   ["12-minute-confession", { shadeColor: "#251710", bannerImageClassName: "object-[70%_center] md:object-top" }],
   ["past-life-vending", { shadeColor: "#062932", bannerImageClassName: "object-[70%_center] md:object-center" }],
   ["satoori-exam", { shadeColor: "#301b10", bannerImageClassName: "object-[78%_center] md:object-center" }],
+  ["checkpoint-17", { shadeColor: "#101c28", bannerImageClassName: "object-[56%_center] md:object-center" }],
   ["midnight-store", {
     shadeColor: "#0b1b1e",
     bannerImageClassName: "object-[82%_center] md:object-[center_30%]",
