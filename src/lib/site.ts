@@ -10,11 +10,13 @@ export function absoluteUrl(pathOrUrl: string) {
   return `${SITE_URL}${pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`}`;
 }
 
-/** 정렬 탭과 카테고리 칩이 같은 캐시 키를 쓰도록 기본 최신순은 URL에서 생략한다. */
+export const DEFAULT_TEST_SORT = "popular";
+
+/** 정렬 탭과 카테고리 칩이 같은 캐시 키를 쓰도록 기본 정렬은 URL에서 생략한다. */
 export function testsPath(sort: TestSort, category?: string) {
   const params = new URLSearchParams();
   if (category) params.set("category", category);
-  if (sort !== "new") params.set("sort", sort);
+  if (sort !== DEFAULT_TEST_SORT) params.set("sort", sort);
   return params.size ? `/tests?${params}` : "/tests";
 }
 
