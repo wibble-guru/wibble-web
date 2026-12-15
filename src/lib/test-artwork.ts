@@ -1,13 +1,17 @@
 import { ID_PATTERN, isValidId } from "@/lib/ids";
 
-export const SATOORI_ARTWORK = {
-  slug: "satoori-exam",
-  card: "/artwork/satoori-exam/poster.webp",
-  banner: "/artwork/satoori-exam/banner.webp",
-} as const;
+const bundledArtworks = ["satoori-exam", "past-life-vending"].map((slug) => ({
+  slug,
+  card: `/artwork/${slug}/poster.webp`,
+  banner: `/artwork/${slug}/banner.webp`,
+}));
+
+export function bundledArtwork(slug: string) {
+  return bundledArtworks.find((artwork) => artwork.slug === slug);
+}
 
 export function isBundledArtworkPath(path: unknown): boolean {
-  return path === SATOORI_ARTWORK.card || path === SATOORI_ARTWORK.banner;
+  return bundledArtworks.some((artwork) => path === artwork.card || path === artwork.banner);
 }
 
 export const artworkSlots = ["card", "banner"] as const;
