@@ -1,12 +1,14 @@
 "use client";
 
+import { reportEvent } from "@/lib/game-events";
 import Script from "next/script";
 import { useRef, useState } from "react";
-import { getKakao, KAKAO_SDK_INTEGRITY, KAKAO_SDK_SRC } from "@/lib/kakao";
+import { getKakao, kakaoCallback, prepareKakaoCode, KAKAO_SDK_INTEGRITY, KAKAO_SDK_SRC } from "@/lib/kakao";
 import { cx } from "@/lib/format";
 import { InstagramIcon, KakaoIcon, LinkIcon } from "./icons";
 
 type Props = {
+  slug: string;
   /** 공유될 페이지의 절대 URL */
   url: string;
   title: string;
@@ -18,7 +20,7 @@ type Props = {
 };
 
 /** 카카오톡 · 인스타 스토리 · 링크 복사 */
-export function ShareButtons({ url, title, description, image, ctaLabel = "나도 테스트하기", align = "center" }: Props) {
+export function ShareButtons({ slug, url, title, description, image, ctaLabel = "나도 테스트하기", align = "center" }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -47,6 +49,7 @@ export function ShareButtons({ url, title, description, image, ctaLabel = "나�
     const dimensions = image.width && image.height ? { imageWidth: image.width, imageHeight: image.height } : {};
     kakao.Share.sendDefault({
       objectType: "feed",
+      ...kakaoCallback(slug),
       content: { title, description, imageUrl: image.url, ...dimensions, link },
       buttons: [{ title: ctaLabel, link }],
     });
@@ -64,6 +67,7 @@ export function ShareButtons({ url, title, description, image, ctaLabel = "나�
       const file = new File([blob], `wibble.${extension}`, { type });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
+        reportEvent(slug, "SHARE");
         if (copied) flash("링크를 복사했어요. 스토리의 링크 스티커에 붙여넣어 주세요!");
         return;
       }
@@ -82,7 +86,7 @@ export function ShareButtons({ url, title, description, image, ctaLabel = "나�
 
   return (
     <div className={cx("flex flex-col gap-2", align === "center" ? "items-center" : "items-start")}>
-      <Script src={KAKAO_SDK_SRC} integrity={KAKAO_SDK_INTEGRITY} crossOrigin="anonymous" strategy="lazyOnload" />
+      <Script src={KAKAO_SDK_SRC} integrity={KAKAO_SDK_INTEGRITY} crossOrigin="anonymous" strategy="lazyOnload" onReady={() => void prepareKakaoCode(slug)} />
       <div className="flex gap-7">
         <button type="button" onClick={shareKakao} className={button}>
           <span className={cx(square, "bg-kakao")}><KakaoIcon /></span>카카오톡

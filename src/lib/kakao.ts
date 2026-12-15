@@ -7,6 +7,7 @@ type KakaoLink = { mobileWebUrl: string; webUrl: string };
 
 export type KakaoFeedSettings = {
   objectType: "feed";
+  serverCallbackArgs?: { shareCode: string };
   content: {
     title: string;
     description?: string;
@@ -37,4 +38,26 @@ export function getKakao(): KakaoStatic | null {
   if (!key || !kakao) return null;
   if (!kakao.isInitialized()) kakao.init(key);
   return kakao;
+}
+
+// 클릭 시점에 네트워크를 기다리면 새 창이 차단될 수 있다. SDK 로드 후 게임별로 한 번 준비한다.
+// 같은 코드로 여러 번 보내도 서버는 카카오 리소스 ID로 전송을 구분한다.
+const codes = new Map<string, string | null>();
+export async function prepareKakaoCode(slug: string) {
+  if (!process.env.NEXT_PUBLIC_KAKAO_JS_KEY || codes.has(slug)) return;
+  codes.set(slug, null);
+  try {
+    const response = await fetch(`/api/tests/${encodeURIComponent(slug)}/share-links`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channel: "kakao" }),
+    });
+    if (response.status === 200) codes.set(slug, (await response.json()).shareCode);
+  } catch {
+    codes.delete(slug);
+  }
+}
+
+export function kakaoCallback(slug: string) {
+  const shareCode = codes.get(slug);
+  return shareCode ? { serverCallbackArgs: { shareCode } } : {};
 }

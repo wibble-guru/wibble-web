@@ -34,7 +34,7 @@ export function TestInfo({ test }: { test: TestDetail }) {
       {horror && <WarningChips warnings={test.warnings} />}
       <hr className="my-1 border-line" />
       <p className="text-label font-bold text-ink-2">친구에게 공유하기</p>
-      <ShareButtons
+      <ShareButtons slug={test.slug}
         align="start"
         url={absoluteUrl(testPath(test.slug))}
         title={test.title}
