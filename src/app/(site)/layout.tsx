@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { SiteAnalytics } from "@/components/SiteAnalytics";
 import { Footer } from "@/components/Chrome";
 import { PcNav } from "@/components/PcNav";
 
@@ -10,6 +11,7 @@ import { PcNav } from "@/components/PcNav";
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <>
+      <Suspense fallback={null}><SiteAnalytics /></Suspense>
       <div className="contents" data-site-chrome>
         <PcNav />
       </div>

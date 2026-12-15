@@ -1,6 +1,7 @@
 "use client";
 
-import { gameEvents, reportEvent } from "@/lib/game-events";
+import { gameEvents } from "@/lib/game-events";
+import { kakaoReferral, optedOut, recordVisit, rememberResult, reportEvent } from "@/lib/analytics";
 import { useGameLaunch } from "./useGameLaunch";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
@@ -119,7 +120,7 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
 
 /* ---------- iframe + postMessage 연동 ---------- */
 
-type FrameProps = Omit<Props, "gameUrl"> & { gameUrl: string; onStart: () => string; onResult: () => void };
+type FrameProps = Omit<Props, "gameUrl"> & { gameUrl: string; onStart: () => { playId: string; entryId: string }; onResult: () => void };
 
 function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -127,17 +128,22 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
   const router = useRouter();
   const playId = useRef<string | null>(null);
 
-  const [record] = useState(() => gameEvents((kind, id) => reportEvent(slug, kind, id)));
+  const entryId = useRef<string | undefined>(undefined);
+  const recorder = useRef<ReturnType<typeof gameEvents> | null>(null);
 
   // 이 iframe이 뜬 것 = 게임 한 판 실행. (처음부터를 누르면 key가 바뀌어 새로 마운트된다)
   // 실행 기록에 쓴 playId가 이 판의 결과 공유 주소가 된다.
   useEffect(() => {
     if (playId.current) return;
-    playId.current = onStart();
+    const frame = onStart();
+    playId.current = frame.playId;
+    entryId.current = frame.entryId;
   }, [onStart]);
 
   useEffect(() => {
     const gameOrigin = new URL(gameUrl, window.location.href).origin;
+    const record = recorder.current ??= gameEvents((kind, id, detail) =>
+      reportEvent(slug, kind, id, detail, entryId.current));
     function onMessage(event: MessageEvent) {
       const frame = iframeRef.current?.contentWindow;
       if (!frame || event.source !== frame || event.origin !== gameOrigin) return;
@@ -157,6 +163,7 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
           frame.postMessage(reply, gameOrigin);
           return;
         }
+        rememberResult(slug, path);
         onResult();
         // 전체화면으로 끝낸 판이면 전체화면을 먼저 끝내고 결과 페이지로 간다
         if (document.fullscreenElement) {
@@ -168,7 +175,7 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [gameUrl, onResult, record, router, slug, theme]);
+  }, [gameUrl, onResult, router, slug, theme]);
 
   return (
     <iframe
@@ -183,19 +190,26 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
 
 /* ---------- 방문·실행 기록 (src/app/api/tests/[slug]/[event]/route.ts) ---------- */
 
-function postEvent(slug: string, event: "views" | "starts", body: Record<string, string>) {
+function postEvent(slug: string, event: "views" | "starts", body: Record<string, string>): Promise<boolean> {
+  if (optedOut()) return Promise.resolve(false);
   return fetch(`/api/tests/${encodeURIComponent(slug)}/${event}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
     keepalive: true,
   })
-    .then((response) => response.ok)
+    .then((response): boolean | Promise<boolean> => {
+      // 무효·만료된 공유 코드여도 기본 방문 집계는 유지한다.
+      if (response.status === 404 && event === "views" && body.shareCode) {
+        return postEvent(slug, event, { entryId: body.entryId });
+      }
+      return response.ok;
+    })
     .catch(() => false);
 }
 
 /**
- * 화면이 열리면 방문(entryId)을 한 번 기록하고, 돌려준 함수가 불릴 때마다 실행(playId)을 기록한 뒤 playId를 돌려준다.
+ * 화면이 열리면 방문(entryId)을 한 번 기록하고, 돌려준 함수가 불릴 때마다 실행(playId)을 기록한 뒤 같은 방문의 entryId와 실행용 playId를 돌려준다.
  * 실행은 방문 기록이 끝난 뒤에 보낸다 (서버가 entryId를 알아야 받아준다). 기록 실패는 화면에 영향을 주지 않는다.
  */
 function usePlayTracking(slug: string) {
@@ -204,7 +218,9 @@ function usePlayTracking(slug: string) {
   const ensureVisit = useCallback(() => {
     if (visit.current?.slug !== slug) {
       const entryId = crypto.randomUUID();
-      visit.current = { slug, entryId, recorded: postEvent(slug, "views", { entryId }) };
+      const shareCode = kakaoReferral();
+      visit.current = { slug, entryId, recorded: postEvent(slug, "views", shareCode ? { entryId, shareCode } : { entryId }) };
+      recordVisit("DETAIL", entryId, slug);
     }
     return visit.current;
   }, [slug]);
@@ -217,7 +233,7 @@ function usePlayTracking(slug: string) {
     const { entryId, recorded } = ensureVisit();
     const playId = crypto.randomUUID();
     void recorded.then((ok) => ok && postEvent(slug, "starts", { entryId, playId }));
-    return playId;
+    return { entryId, playId };
   }, [ensureVisit, slug]);
 }
 

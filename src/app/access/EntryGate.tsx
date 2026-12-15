@@ -3,9 +3,9 @@ import { Logo } from "@/components/Logo";
 import { previewDestination } from "@/lib/preview";
 import { COPYRIGHT_YEAR, SITE_NAME } from "@/lib/site";
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+type Props = { gamePath?: string; searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-export function EntryGate({ searchParams }: Props) {
+export function EntryGate({ searchParams, gamePath }: Props) {
   return (
     <div className="flex min-h-dvh flex-1 flex-col items-center justify-between gap-8 px-6 pb-[max(28px,env(safe-area-inset-bottom))] pt-[max(40px,env(safe-area-inset-top))] text-center">
       <header><Logo className="h-[30px] md:h-[38px]" priority /></header>
@@ -17,7 +17,7 @@ export function EntryGate({ searchParams }: Props) {
         <h1 className="mt-4 text-title-2 font-extrabold md:text-title-1">위블은 지금 준비 중이에요</h1>
         <p className="mt-2 text-body text-ink-2">초대받으셨다면 입장 코드를 입력해 주세요.</p>
         <Suspense fallback={<div className="h-44" />}>
-          <EntryForm searchParams={searchParams} />
+          <EntryForm searchParams={searchParams} gamePath={gamePath} />
         </Suspense>
       </main>
       <footer className="text-caption text-ink-3">© {COPYRIGHT_YEAR} {SITE_NAME}</footer>
@@ -25,8 +25,15 @@ export function EntryGate({ searchParams }: Props) {
   );
 }
 
-async function EntryForm({ searchParams }: Props) {
-  const { error, next } = await searchParams;
+async function EntryForm({ searchParams, gamePath }: Props) {
+  const params = await searchParams;
+  const { error } = params;
+  const tracking = new URLSearchParams();
+  for (const key of ["via", "shareCode"]) {
+    const value = params[key];
+    if (typeof value === "string" && /^[a-f0-9-]{36}$/i.test(value)) tracking.set(key, value);
+  }
+  const next = gamePath ? gamePath + (tracking.size ? "?" + tracking : "") : params.next;
   const message = error === "limited" ? "시도 횟수를 초과했어요. 15분 후 다시 시도해 주세요."
     : error === "invalid" ? "코드가 맞지 않아요. 다시 입력해 주세요."
     : error === "unavailable" ? "지금은 코드를 확인할 수 없어요. 잠시 후 다시 시도해 주세요." : null;

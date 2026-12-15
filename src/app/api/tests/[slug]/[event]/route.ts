@@ -12,7 +12,14 @@ import { isValidId } from "@/lib/ids";
  */
 const BODIES = {
   "share-links": z.object({ channel: z.literal("kakao") }),
-  events: z.object({ kind: z.enum(eventKinds), eventId: z.uuid() }),
+  events: z.strictObject({
+    kind: z.enum(eventKinds), eventId: z.uuid(), entryId: z.uuidv4().optional(),
+    playId: z.uuidv4().optional(), refCode: z.uuidv4().optional(),
+    channel: z.enum(["DEVICE", "INSTAGRAM"]).optional(),
+    step: z.int().min(1).max(500).optional(), option: z.int().min(1).max(200).optional(),
+    correct: z.boolean().optional(), elapsedMs: z.int().min(0).max(86_400_000).optional(),
+    resultCode: z.string().regex(/^[가-힣a-zA-Z0-9][가-힣a-zA-Z0-9 .·_+%()/-]{0,59}$/).optional(),
+  }),
   views: z.object({ entryId: z.uuid(), shareCode: z.uuid().optional() }),
   starts: z.object({ entryId: z.uuid(), playId: z.uuid() }),
 } as const;
@@ -23,6 +30,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/tests/[slug
   const { slug, event } = await ctx.params;
   if (!isValidId(slug) || !isEvent(event)) return new Response(null, { status: 404 });
 
+  if (event === "events" && !request.headers.get("content-type")?.startsWith("application/json")) {
+    return new Response(null, { status: 415 });
+  }
   const parsed = BODIES[event].safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: z.prettifyError(parsed.error) }, { status: 400 });
 

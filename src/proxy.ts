@@ -26,9 +26,9 @@ export function proxy(request: NextRequest) {
       return privateResponse(new NextResponse(null, { status: 401 }));
     }
     const preview = sharePreviews.find((item) => pathname === item.gamePath);
-    if (preview && !search) {
-      // 입장 전에는 공유 주소에서 공개 메타데이터와 입장 폼만 제공한다.
-      return privateResponse(NextResponse.rewrite(new URL(preview.gatePath, request.url)));
+    if (preview && (!search || /^\?(via|shareCode)=[0-9a-f-]{36}$/i.test(search))) {
+      // 메타데이터를 유지하면서 입장 후 원래 공유 링크로 돌아간다.
+      return privateResponse(NextResponse.rewrite(new URL(preview.gatePath + search, request.url)));
     }
     const url = new URL("/access", request.url);
     if (pathname !== "/" || search) url.searchParams.set("next", pathname + search);
