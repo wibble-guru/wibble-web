@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 import sharp from "sharp";
 import { artworkVariant, responsiveArtwork } from "../src/lib/responsive-artwork.ts";
@@ -23,6 +23,15 @@ test("프록시는 허용한 크기 변형만 전달한다", () => {
 
 test("모든 번들 배너와 포스터의 WebP 파일이 표시된 너비 및 원본 비율과 일치한다", async () => {
   const variants = JSON.parse(await readFile("src/lib/bundled-widths.json", "utf8"));
+  // 목록에 등록되지 않은 원본도 검사한다. 크기별 파일만 있는 전용 배너는 제외한다.
+  const originals = [];
+  for (const dir of await readdir("public/artwork", { withFileTypes: true })) {
+    if (!dir.isDirectory()) continue;
+    for (const file of await readdir(`public/artwork/${dir.name}`)) {
+      if (file === "banner.webp" || file === "poster.webp") originals.push(`/artwork/${dir.name}/${file}`);
+    }
+  }
+  assert.deepEqual(Object.keys(variants).sort(), originals.sort());
   for (const [path, widths] of Object.entries(variants)) {
     const original = await sharp(`public${path}`).metadata();
     const targets = path.endsWith("banner.webp") ? [640, 1200, 1920] : [320, 508, 768];
