@@ -29,6 +29,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function SatooriPreviewGate() {
-  return <EntryGate searchParams={Promise.resolve({ next: gamePath })} />;
+export default function SatooriPreviewGate({ searchParams }: PageProps<"/access/satoori-exam">) {
+  return <EntryGate searchParams={searchParams} gamePath={gamePath} />;
 }

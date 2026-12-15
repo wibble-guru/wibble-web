@@ -29,6 +29,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function CheckpointPreviewGate() {
-  return <EntryGate searchParams={Promise.resolve({ next: gamePath })} />;
+export default function CheckpointPreviewGate({ searchParams }: PageProps<"/access/checkpoint-17">) {
+  return <EntryGate searchParams={searchParams} gamePath={gamePath} />;
 }
