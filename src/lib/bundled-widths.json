@@ -1,0 +1,40 @@
+{
+  "/artwork/12-minute-confession/banner.webp": [
+    640,
+    1200,
+    1920
+  ],
+  "/artwork/12-minute-confession/poster.webp": [
+    320,
+    508,
+    768
+  ],
+  "/artwork/midnight-store/banner.webp": [
+    640,
+    1200,
+    1920
+  ],
+  "/artwork/midnight-store/poster.webp": [
+    320,
+    508
+  ],
+  "/artwork/past-life-vending/banner.webp": [
+    640,
+    1200,
+    1920
+  ],
+  "/artwork/past-life-vending/poster.webp": [
+    320,
+    508
+  ],
+  "/artwork/satoori-exam/banner.webp": [
+    640,
+    1200,
+    1920
+  ],
+  "/artwork/satoori-exam/poster.webp": [
+    320,
+    508,
+    660
+  ]
+}

@@ -30,6 +30,10 @@ export const CategorySchema = z.object({
   emoji: optionalText,
 });
 
+export const ArtworkWidthsSchema = z.array(z.number().int().min(1).max(1920)).max(3)
+  .refine((values) => values.every((value, i) => !i || value > values[i - 1]))
+  .optional().catch(undefined);
+
 export const TestSummarySchema = z.object({
   slug: id,
   title: z.string().min(1),
@@ -37,6 +41,8 @@ export const TestSummarySchema = z.object({
   emoji: optionalText,
   thumbnailUrl: z.union([z.url(), artworkPathSchema]).nullish().catch(null),
   bannerImageUrl: artworkPathSchema.nullish().catch(null),
+  cardImageWidths: ArtworkWidthsSchema,
+  bannerImageWidths: ArtworkWidthsSchema,
   bannerGradient: z.boolean().nullish().catch(null),
   cardGradient: z.boolean().nullish().catch(null),
   bannerShadeColor: BannerShadeColorSchema.nullish().catch(null),

@@ -1,10 +1,10 @@
-import Image, { getImageProps } from "next/image";
+import { getImageProps } from "next/image";
 import type { CSSProperties } from "react";
 import { preload } from "react-dom";
 import type { TestSummary, ThumbnailColor } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
-import { bannerGradientEnabled, homeArtworkSource } from "@/lib/home-artwork";
-import { isArtworkPath, isBundledArtworkPath } from "@/lib/test-artwork";
+import { bannerGradientEnabled } from "@/lib/home-artwork";
+import { CardArtwork } from "./CardArtwork";
 import { titleFontStyle } from "@/lib/title-fonts";
 import { TestBadges, THUMB_BG, isHorror } from "./TestBits";
 import { TestLink } from "./TestLink";
@@ -45,16 +45,7 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
 }) {
   const horror = isHorror(test);
   const genre = genreLine(test);
-  const thumbnail = test.thumbnailUrl;
   const showGradient = test.cardGradient ?? true;
-  const uploaded = isArtworkPath(thumbnail);
-  const src = artworkOrigin && uploaded ? `${artworkOrigin}${thumbnail}` : thumbnail;
-  const responsive = homeArtworkSource(artworkOrigin, thumbnail, test.slug, "card");
-  const imageClassName = "object-cover transition-transform duration-300 group-hover:scale-[1.03]";
-  const loading = eager ? "eager" : "lazy";
-  const image = responsive && getImageProps({
-    src: responsive.src, alt: "", fill: true, unoptimized: true, sizes, loading, className: imageClassName,
-  }).props;
   return (
     <TestLink slug={test.slug} style={shadeStyle(test)}
       className={cx(
@@ -62,11 +53,9 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
         test.thumbnailUrl ? "bg-night-900" : horror ? "bg-night-900" : THUMB_BG[test.thumbnailColor ?? "sky"],
         className,
       )}>
-      {responsive && image ? (
-        <picture><img {...image} alt="" srcSet={responsive.srcSet} sizes={sizes} /></picture>
-      ) : src ? (
-        <Image src={src} alt="" fill sizes={sizes} loading={loading} unoptimized={preview || uploaded || isBundledArtworkPath(thumbnail)}
-          className={imageClassName} />
+      {test.thumbnailUrl ? (
+        <CardArtwork test={test} sizes={sizes} artworkOrigin={artworkOrigin} eager={eager} preview={preview}
+          className="object-cover transition-transform duration-300 group-hover:scale-[1.03]" />
       ) : (
         <>
           {horror && <span aria-hidden className="absolute inset-0 bg-[radial-gradient(ellipse_50%_50%_at_50%_75%,rgb(255_196_107/0.38),transparent_55%)]" />}

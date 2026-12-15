@@ -5,7 +5,8 @@
 - Swagger: https://api.wibble.guru/swagger-ui/index.html (스펙 JSON: `/v3/api-docs`)
 - 서버 응답 검증·변환: [`src/lib/api/wibble.ts`](../src/lib/api/wibble.ts) → 화면용 형식 [`src/lib/api/schemas.ts`](../src/lib/api/schemas.ts)
 - 테스트 목록과 상세 조회는 Next 서버에서 호출하고 캐시합니다. 방문·실행 기록은 사이트의 `POST /api/tests/{slug}/{views|starts}`를 거쳐 전달합니다.
-- 홈 대표 배너와 인기 순위 카드의 업로드 이미지는 운영 공개 API(`https://api.wibble.guru`)에서 브라우저가 직접 읽습니다. 다른 API 주소를 설정한 환경은 사이트 프록시를 사용합니다. 법정·심야 편의점의 등록된 이미지 버전은 `?variant=home-{width}` WebP를 `srcset`으로 선택하고, 최적화 변형이 없는 버전에는 원본을 사용합니다.
+- 홈 대표 배너와 인기 순위 카드의 업로드 이미지는 운영 공개 API(`https://api.wibble.guru`)에서 브라우저가 직접 읽습니다. 다른 API 주소를 설정한 환경은 사이트 프록시를 사용합니다. 목록과 상세의 `bannerImageWidths`, `cardImageWidths`에 있는 너비로 `?variant=home-{width}` WebP 주소를 만들어 `srcset`에 넣습니다. 너비 목록이 비어 있거나 없는 경우에는 원본을 사용합니다.
+- 저장소 안의 `public/artwork/{slug}/banner.webp` 또는 `poster.webp`를 교체하면 `pnpm artwork:generate`로 크기별 파일과 `src/lib/bundled-widths.json`을 함께 갱신합니다. 어드민으로 첨부한 이미지는 서버에서 자동 처리합니다.
 - `WIBBLE_API_TOKEN`이 있으면 `Authorization: Bearer <토큰>` 헤더를 붙입니다
 - 없는 테스트는 **404** → "찾을 수 없음" 화면. 그 밖의 4xx/5xx·타임아웃(기본 8초)은 오류 화면 + "다시 시도"
 
