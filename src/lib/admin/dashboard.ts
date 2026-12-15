@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { FunnelRow, GrowthData } from "./growth-schema";
 
 export const metrics = ["views", "starts", "completions", "shares"] as const;
 export type Metric = typeof metrics[number];
@@ -24,8 +25,9 @@ export function shift(date: string, days: number) {
   return new Date(Date.parse(date) + days * DAY).toISOString().slice(0, 10);
 }
 
-export function summarize(game: Game, { from, to }: Period) {
-  const since = game.days.find(d => d.tracked)?.date;
+export function summarize(game: Game, { from, to }: Period, connected?: string) {
+  const tracked = game.days.find(d => d.tracked)?.date;
+  const since = connected && (!tracked || connected < tracked) ? connected : tracked;
   const values = { views: 0, starts: 0, completions: 0, shares: 0 };
   for (const d of game.days) {
     if (d.date >= from && d.date <= to) for (const m of metrics) values[m] += d[m];
@@ -60,13 +62,208 @@ export function series(game: Summary, period: Period, metric: Metric) {
   });
 }
 
-export function exportCsv(rows: Summary[], period: Period) {
+export function csvFile(rows: (string | number | null)[][]) {
   function cell(raw: string | number | null) {
     const value = String(raw ?? "").replace(/^(?=\s*[=+@-])/, "'").replaceAll('"', '""');
     return '"' + value + '"';
   }
-  return "\uFEFF" + [
+  return "\uFEFF" + rows.map(row => row.map(cell).join(",")).join("\r\n");
+}
+
+export function exportCsv(rows: Summary[], period: Period) {
+  return csvFile([
     ["순위", "게임", "시작일", "종료일", ...metrics.map(m => labels[m]), "수집 시작일"],
     ...rows.map((r, i) => [i + 1, r.title, period.from, period.to, ...metrics.map(m => r.totals[m]), r.since ?? null]),
-  ].map(row => row.map(cell).join(",")).join("\r\n");
+  ]);
+}
+
+export function kst(instant: string) {
+  // Instant에는 Z가 있고 서버의 LocalDateTime은 UTC이지만 오프셋이 없다.
+  const utc = /Z$|[+-]\d\d:\d\d$/.test(instant) ? instant : instant + "Z";
+  return new Date(Date.parse(utc) + 9 * 3_600_000).toISOString().slice(0, 19).replace("T", " ");
+}
+
+export function preset(today: string, opening: string, days: number): Period {
+  const from = days ? shift(today, 1 - days) : opening;
+  return { from: from < opening ? opening : from, to: today };
+}
+
+export function priorPeriod(data: GrowthData): Period | undefined {
+  return data.priorFrom && data.priorTo ? { from: data.priorFrom, to: data.priorTo } : undefined;
+}
+
+export const ratio = (n: number, d: number) => d > 0 ? n / d : null;
+export const percent = (r: number | null) => r === null ? "—" : (r * 100).toFixed(1) + "%";
+export function duration(ms: number | null) {
+  if (ms === null) return "—";
+  if (ms < 59_950) return (ms / 1_000).toFixed(1) + "초";
+  const seconds = Math.round(ms / 1_000);
+  return Math.floor(seconds / 60) + "분 " + seconds % 60 + "초";
+}
+
+export function funnel(rows: FunnelRow[], { from, to }: Period) {
+  const total = { details: 0, entries: 0, started: 0, finished: 0, shared: 0,
+    plays: 0, completedPlays: 0, sharedPlays: 0, timedPlays: 0, elapsedMs: 0 };
+  const keys = Object.keys(total) as (keyof typeof total)[];
+  for (const row of rows) {
+    if (row.day < from || row.day > to) continue;
+    for (const key of keys) total[key] += row[key];
+  }
+  return {
+    ...total,
+    startRate: ratio(total.started, total.entries),
+    completionRate: ratio(total.finished, total.started),
+    shareRate: ratio(total.shared, total.finished),
+    average: ratio(total.elapsedMs, total.timedPlays),
+  };
+}
+
+export type Funnel = ReturnType<typeof funnel>;
+
+export function gameReports(data: GrowthData) {
+  const previous = priorPeriod(data);
+  const catalog = new Map(data.catalog.map(c => [c.slug, c]));
+  const byGame = new Map<string, FunnelRow[]>();
+  for (const row of data.funnels) {
+    const list = byGame.get(row.slug) ?? [];
+    list.push(row);
+    byGame.set(row.slug, list);
+  }
+  return data.games.map(game => {
+    const info = catalog.get(game.slug);
+    const rows = byGame.get(game.slug) ?? [];
+    const connected = info?.connectedAt ? kst(info.connectedAt).slice(0, 10) : undefined;
+    const current = summarize(game, data, connected);
+    const live = !!connected || rows.some(row => row.started > 0);
+    const referrals = data.referrals.filter(r => r.slug === game.slug);
+    return {
+      ...current, info, rows, live,
+      pending: !live && game.slug === "meme-second-half-2026",
+      funnel: funnel(rows, data),
+      prior: previous ? summarize(game, previous, connected).totals : null,
+      priorFunnel: previous ? funnel(rows, previous) : null,
+      referrals: referrals.reduce((sum, r) => sum + r.sessions, 0),
+      referredStarts: referrals.reduce((sum, r) => sum + r.started, 0),
+    };
+  });
+}
+
+export type Report = ReturnType<typeof gameReports>[number];
+export type SortKey = Metric | "startRate" | "completionRate" | "shareRate" | "average" | "referrals";
+
+export function sortReports(rows: Report[], key: SortKey, descending: boolean) {
+  function value(row: Report) {
+    if (key === "referrals") return row.referrals;
+    if (key === "startRate" || key === "completionRate" || key === "shareRate" || key === "average") return row.funnel[key];
+    return row.totals[key];
+  }
+  return rows.slice().sort((a, b) => {
+    const left = value(a), right = value(b);
+    if (left === null && right !== null) return 1;
+    if (right === null && left !== null) return -1;
+    return ((left ?? 0) - (right ?? 0)) * (descending ? -1 : 1)
+      || b.totals.views - a.totals.views || a.title.localeCompare(b.title, "ko");
+  });
+}
+
+export function growthCsv(rows: Report[], period: Period) {
+  return csvFile([
+    ["게임", "분류", "시작일", "종료일", ...metrics.map(m => labels[m]), "연동 방문", "시작 방문", "완료 방문",
+      "공유 방문", "시작률", "완료율", "공유율", "평균 완료 시간(ms)", "공유 유입", "유입 후 시작", "연동 상태"],
+    ...rows.map(r => [r.title, r.info?.categories ?? "", period.from, period.to, ...metrics.map(m => r.totals[m]),
+      r.funnel.entries, r.funnel.started, r.funnel.finished, r.funnel.shared,
+      ...[r.funnel.startRate, r.funnel.completionRate, r.funnel.shareRate].map(v => v === null ? null : percent(v)),
+      r.funnel.average === null ? null : Math.round(r.funnel.average), r.referrals, r.referredStarts,
+      r.live ? "연동" : r.pending ? "미연동" : "수집 대기"]),
+  ]);
+}
+
+/** 한 게임을 여러 번 플레이한 건수는 일별 원본 그대로 더한다. 방문 전환율은 funnel에서 따로 계산한다. */
+export function totalGame(rows: Report[]): Game {
+  const days = new Map<string, Game["days"][number]>();
+  for (const row of rows) {
+    if (row.since && !days.has(row.since)) {
+      days.set(row.since, { date: row.since, views: 0, starts: 0, completions: 0, shares: 0, tracked: true });
+    }
+    for (const d of row.days) {
+      const current = days.get(d.date);
+      if (!current) days.set(d.date, { ...d });
+      else {
+        for (const metric of metrics) current[metric] += d[metric];
+        current.tracked ||= d.tracked || d.date === row.since;
+      }
+    }
+    if (row.since) days.get(row.since)!.tracked = true;
+  }
+  return { slug: "", title: "전체 게임", days: Array.from(days.values()).sort((a,b) => a.date.localeCompare(b.date)) };
+}
+
+export function visitorSeries(data: GrowthData, key: "visitors" | "newVisitors" | "returning") {
+  const days = new Map(data.dailyVisitors.map(d => [d.day, d]));
+  const since = data.trackingSince && kst(data.trackingSince).slice(0, 10);
+  function value(day: string) {
+    if (!since || day < since || day < data.identityFrom) return null;
+    const d = days.get(day);
+    return d ? key === "returning" ? d.visitors - d.newVisitors : d[key] : 0;
+  }
+  const size = 1 + (Date.parse(data.to) - Date.parse(data.from)) / DAY;
+  return Array.from({ length: size }, (_, i) => {
+    const date = shift(data.from, i);
+    const prior = shift(date, -size);
+    return { date, prior, current: value(date), previous: data.priorFrom ? value(prior) : null };
+  });
+}
+
+export function stepSummary(input: GrowthData["steps"]) {
+  const rows = new Map<number, {
+    step: number; reached: number; answered: number; graded: number; right: number; timed: number;
+    elapsedMs: number; unfinished: number; options: Map<number, number>;
+  }>();
+  for (const s of input) {
+    const row = rows.get(s.step) ?? { step: s.step, reached: 0, answered: 0, graded: 0, right: 0,
+      timed: 0, elapsedMs: 0, unfinished: 0, options: new Map<number, number>() };
+    row.reached += s.reached;
+    row.unfinished += s.lastUnfinished;
+    row.timed += s.timed;
+    row.elapsedMs += s.elapsedMs;
+    if (s.correct !== null || s.optionNo !== null) row.answered += s.reached;
+    if (s.correct !== null) row.graded += s.reached;
+    if (s.correct) row.right += s.reached;
+    if (s.optionNo !== null) row.options.set(s.optionNo, (row.options.get(s.optionNo) ?? 0) + s.reached);
+    rows.set(s.step, row);
+  }
+  return Array.from(rows.values()).sort((a, b) => a.step - b.step);
+}
+
+export function choiceLabel(slug: string, option: number) {
+  if (slug !== "protocol-zero") return option + "번";
+  const mask = option - 1;
+  const selected = Array.from({ length: 8 }, (_, i) => (mask & (1 << i)) ? i + 1 : 0).filter(Boolean);
+  return selected.length ? selected.join("·") + "번" : "미선택";
+}
+
+export function channelRows(data: GrowthData, slug?: string) {
+  const channels = new Map<string, {
+    channel: string; actions: number; confirmed: number; sessions: number; started: number; finished: number; shared: number;
+  }>();
+  function get(channel: string) {
+    const row = channels.get(channel) ?? { channel, actions: 0, confirmed: 0, sessions: 0, started: 0, finished: 0, shared: 0 };
+    channels.set(channel, row);
+    return row;
+  }
+  for (const row of data.shares) {
+    if (slug && row.slug !== slug) continue;
+    const c = get(row.channel);
+    c.actions += row.actions;
+    c.confirmed += row.confirmed;
+  }
+  for (const row of data.referrals) {
+    if (slug && row.slug !== slug) continue;
+    const c = get(row.channel);
+    c.sessions += row.sessions;
+    c.started += row.started;
+    c.finished += row.finished;
+    c.shared += row.shared;
+  }
+  return Array.from(channels.values()).sort((a, b) => b.sessions - a.sessions || b.actions - a.actions);
 }

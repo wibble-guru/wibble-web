@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { channelRows, choiceLabel, duration, funnel, gameReports, growthCsv, kst, percent, preset, ratio,
+  sortReports, stepSummary, totalGame, summarize, visitorSeries } from "../src/lib/admin/dashboard.ts";
+import { opportunities, quadrants } from "../src/lib/admin/opportunities.ts";
+
+const day = "2026-12-16";
+const first = "2026-12-15";
+const game = "satoori-exam";
+const meme = "meme-second-half-2026";
+const entry = { slug: game, day, device: "MOBILE", details: 11, entries: 10, started: 8, finished: 5, shared: 1,
+  plays: 12, completedPlays: 7, sharedPlays: 2, timedPlays: 6, elapsedMs: 63000 };
+const count = { date: day, views: 11, starts: 12, completions: 7, shares: 3, tracked: true };
+const data = {
+  trackingSince: first + "T07:00:00Z", identityFrom: first,
+  from: day, to: day, priorFrom: first, priorTo: first,
+  funnels: [entry, { ...entry, day: first, details: 90, entries: 90 }],
+  catalog: [{ slug: game, connectedAt: first + "T06:42:01.123456" }, { slug: meme, connectedAt: null }],
+  games: [
+    { slug: game, title: "사투리 고사", days: [{ ...count, date: first, views: 90 }, count] },
+    { slug: meme, title: " =CSV", days: [{ date: day, views: 5, starts: 0, completions: 0, shares: 0, tracked: false }] },
+  ],
+  referrals: [{ slug: game, channel: "COPY", sessions: 2, started: 1, finished: 0, shared: 0 }],
+  shares: [{ slug: game, channel: "COPY", actions: 3, confirmed: 0 }],
+};
+
+test("기간은 한국 날짜로 정확히 자르고 시작일 이전의 방문은 비교에만 사용한다", () => {
+  assert.equal(kst("2026-12-15T05:15:07Z"), "2026-12-15 14:15:07");
+  assert.equal(kst("2026-12-15T15:00:00.654321"), "2026-12-16 00:00:00");
+  assert.deepEqual(preset(day, first, 30), { from: first, to: day });
+  assert.deepEqual(preset(day, first, 1), { from: day, to: day });
+  const rows = gameReports(data);
+  assert.equal(rows[0].prior.views, 90);
+  assert.equal(rows[0].funnel.details, 11);
+  assert.equal(rows[0].funnel.startRate, 0.8);
+  assert.equal(rows[0].funnel.completionRate, 5/8);
+  assert.equal(rows[0].funnel.shareRate, 0.2);
+  assert.equal(rows[0].funnel.average, 10500);
+  assert.equal(rows[0].referrals, 2);
+  assert.equal(rows[0].referredStarts, 1);
+  const all = summarize(totalGame(rows), data);
+  assert.deepEqual(all.totals, { views: 16, starts: 12, completions: 7, shares: 3 });
+});
+
+test("연동 전 게임은 조회수만 반영하고 첫 신호부터 미연동 표시를 해제한다", () => {
+  const rows = gameReports(data);
+  assert.equal(rows[1].pending, true);
+  assert.equal(rows[1].totals.starts, null);
+  assert.equal(rows[1].funnel.startRate, null);
+  assert.equal(sortReports(rows, "startRate", false)[0].slug, game);
+  assert.ok(growthCsv(rows, data).includes(`"' =CSV"`));
+  const after = gameReports({ ...data, catalog: [{slug:meme, connectedAt: day + "T02:00:00"}] });
+  assert.equal(after[1].pending, false);
+  assert.equal(after[1].totals.starts, 0);
+  assert.equal(after[1].funnel.startRate, null);
+  assert.equal(percent(ratio(0,0)), "—");
+  assert.equal(percent(ratio(0,1)), "0.0%");
+  assert.equal(duration(59998), "1분 0초");
+});
+
+test("방문자가 집계되지 않은 날짜와 0건을 구분하고 일별 재방문을 계산한다", () => {
+  const days = visitorSeries({ ...data, dailyVisitors: [{day, visitors: 8, newVisitors: 5}] }, "returning");
+  assert.deepEqual(days[0], {date: day, prior: first, current: 3, previous: 0});
+  const missing = visitorSeries({ ...data, identityFrom: day, dailyVisitors: [] }, "visitors");
+  assert.equal(missing[0].previous, null);
+});
+
+test("문항별 단계 도달, 미완료, 정답률 분모와 선택 응답을 따로 합산한다", () => {
+  const base = { step: 3, optionNo: 2, correct: false, reached: 2, timed: 2, elapsedMs: 2000, lastUnfinished: 0 };
+  const [row] = stepSummary([base, { ...base, correct: true, optionNo: 1 },
+    { ...base, correct: null, optionNo: null, timed: 0, elapsedMs: 0, lastUnfinished: 2 }]);
+  assert.deepEqual([row.reached,row.answered,row.graded,row.right,row.unfinished,row.options.get(1)], [6,4,4,2,2,2]);
+  assert.equal(choiceLabel("protocol-zero", 6), "1·3번");
+  assert.equal(choiceLabel("protocol-zero", 1), "미선택");
+  assert.equal(channelRows(data)[0].sessions, 2);
+  assert.equal(channelRows(data, meme).length, 0);
+});
+
+test("표본이 작은 게임의 실험 제안은 보류하고 같은 단계의 다른 게임과 비교한다", () => {
+  assert.equal(quadrants(gameReports(data)), null);
+  assert.equal(opportunities(gameReports(data), funnel(data.funnels,data)).length, 0);
+  const traffic = [{...entry, entries:100, started:50, finished:30, shared:12},
+    {...entry, slug:meme, entries:200, started:180, finished:100, shared:4}];
+  const rows = gameReports({...data, funnels:traffic});
+  rows[1].totals.views = 200;
+  const candidate = opportunities(rows, funnel(traffic, data))[0];
+  assert.equal(candidate.stage, "startRate");
+  assert.equal(candidate.peers, .9);
+  assert.equal(quadrants(rows).promote[0].slug,game);
+  assert.equal(quadrants(rows).improve[0].slug,meme);
+});
