@@ -36,6 +36,11 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
 
   const restart = () => setRunId((n) => n + 1);
 
+  // 로딩 화면이 실제 플레이어로 바뀌거나 캐시된 테스트가 다시 보일 때 이전 페이지의 스크롤을 남기지 않는다.
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [slug]);
+
   // 전체화면 버튼에 포커스가 남아 있으면 스페이스·엔터가 버튼을 다시 누르므로, 키 입력이 게임으로 가게 iframe에 포커스를 옮긴다.
   // 전환이 끝나길 기다리지 않는다 (전체화면 요청이 끝나지 않는 환경이 있고, 포커스는 전환 뒤에도 iframe에 남는다).
   const enterFullscreen = () => {
