@@ -1,161 +1,161 @@
 "use client";
 
-import { CalendarDays, Download } from "lucide-react";
-import Image from "next/image";
-import { useRef, useState } from "react";
-import {
-  exportCsv, formatCount, labels, metrics, ranking, series, shift,
-  type DashboardData, type Game, type Metric, type Period,
-} from "@/lib/admin/dashboard";
+import { CalendarDays, CircleHelp, Download, RefreshCw, X } from "lucide-react";
+import { useMemo, useRef, useState, useTransition } from "react";
+import { loadDashboard } from "@/app/admin/(panel)/dashboard/actions";
+import { gameReports, growthCsv, kst, preset, visitorCsv, type Period } from "@/lib/admin/dashboard";
+import type { GrowthData } from "@/lib/admin/growth-schema";
 import { cx } from "@/lib/format";
-import { adminArtworkPreview } from "@/lib/test-artwork";
-import widths from "@/lib/bundled-widths.json";
-import { DashboardChart } from "./DashboardChart";
+import { Overview } from "./growth/Overview";
+import { Content } from "./growth/Content";
+import { Audience } from "./growth/Audience";
+import { useGameTable } from "./growth/GameTable";
+import { control, downloadCsv, note, Segments } from "./growth/Shared";
 
-const explanation = {
-  views: "게임 상세 화면을 연 횟수입니다.",
-  starts: "게임 안에서 시작하거나 다시 시작한 횟수입니다.",
-  completions: "새 결과 화면에 도달한 횟수입니다. 결과 다시 보기는 제외합니다.",
-  shares: "기기 공유 성공 응답과 카카오 전송 확인 건수입니다. 링크 복사와 취소는 제외합니다.",
-};
+const tabs = [["overview", "전체 현황"], ["content", "콘텐츠 분석"], ["audience", "사용자 분석"]] as const;
+const presets = [["1", "오늘"], ["7", "7일"], ["30", "30일"], ["0", "전체"]] as const;
+type Tab = typeof tabs[number][0];
+type Range = typeof presets[number][0] | "custom";
 
-function Cover({ game, large = false }: { game: Game; large?: boolean }) {
-  const [failed, setFailed] = useState(false);
-  const path = `/artwork/${game.slug}/poster.webp`;
-  const src = adminArtworkPreview(game.image, game.slug, "card")
-    ?? (game.image?.startsWith("https://") ? game.image : null)
-    ?? (Object.hasOwn(widths, path) ? path.replace(".webp", "-320.webp") : null);
-  const style = cx("shrink-0 rounded-lg bg-chip object-cover", large ? "size-16 sm:size-20" : "size-12 sm:size-14");
-  return src && !failed
-    ? <Image unoptimized width={80} height={80} className={style} src={src} alt="" onError={() => setFailed(true)} />
-    : <span className={cx(style, "grid place-items-center text-subtitle text-ink-2")}>{game.title.slice(0, 1)}</span>;
+function rangeText({ from, to }: Period) {
+  const start = from.replaceAll("-", ".");
+  if (from === to) return start;
+  const end = (from.slice(0,4) === to.slice(0,4) ? to.slice(5) : to).replaceAll("-", ".");
+  return start + " – " + end;
 }
 
-function download(rows: ReturnType<typeof ranking>, period: Period) {
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([exportCsv(rows, period)], { type: "text/csv;charset=utf-8" }));
-  link.download = `wibble-${period.from}-${period.to}.csv`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+const dialog = "fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-32px)] max-w-lg overflow-auto rounded-2xl bg-white p-5 text-ink shadow-xl backdrop:bg-ink/35 sm:p-7";
+const close = "grid size-8 shrink-0 place-items-center rounded-full bg-chip text-ink-2 hover:bg-brand-100";
+
+function Guide({ data }: { data: GrowthData }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const items = [
+    ["집계 시작", kst(data.openedAt) + "부터 기존 집계의 기준값을 뺐어요. 첫날은 일부 시간만 포함하고 조회수 반영에 약 30초가 걸릴 수 있어요."],
+    ["조회수 · 시작 수 · 완료 수", "상세 화면을 연 횟수, 게임 안에서 시작한 횟수, 새 결과에 도달한 횟수예요. 한 방문에서 다시 도전한 판도 각각 세요."],
+    ["공유 수", "기기 공유 성공 응답과 카카오 전송 확인만 세요. 복사와 취소는 제외해요. 기기 응답만으로 상대방의 수신 여부는 알 수 없어요."],
+    ["방문 전환", "상세에 들어간 날을 기준으로 게임 준비나 시작 신호를 받은 방문을 한 번씩 세요. 각 단계 비율의 분모는 직전 단계 방문 수예요. 완료한 판에 연결된 공유만 마지막 단계에 포함해요."],
+    ["방문자와 세션", "임의의 브라우저 식별자를 쓰고 90일마다 바꿔요. 30분 동안 활동이 없으면 새 세션이에요. 추적을 거부한 브라우저는 제외하고, 방문자와 세션 연결은 최근 180일까지만 제공해요."],
+    ["기간 비교", "직전 같은 일수와 비교해요. 오늘이 포함되면 오늘은 현재 시각까지, 직전 날짜는 하루 전체예요. 건수 변화는 %, 비율 차이는 %p로 표시해요. 비교 기간이나 분모가 없으면 —로 표시하거나 변화를 생략해요."],
+    ["수집 범위", data.trackingSince ? "방문·단계 분석은 " + kst(data.trackingSince) + "에 첫 기록이 들어왔어요. 수집 대기는 첫 게임 신호를 기다리는 상태예요. 서로 다른 집계 시작 시점과 재도전 때문에 건수와 전환 방문 수가 다를 수 있어요." : "첫 방문이 들어오면 방문·단계 분석을 시작해요."],
+  ];
+  return <>
+    <button type="button" onClick={() => ref.current?.showModal()} className="inline-flex items-center gap-1 text-label text-ink-3 hover:text-brand-600">
+      <CircleHelp size={15} /> 집계 기준
+    </button>
+    <dialog ref={ref} aria-labelledby="growth-guide" className={dialog}>
+      <div className="flex items-center justify-between"><h2 id="growth-guide" className="text-title-3">집계 기준 · 한국 시간</h2>
+        <button className={close} aria-label="집계 기준 닫기" onClick={() => ref.current?.close()}><X size={18} /></button></div>
+      <dl>{items.map(([title, detail]) => <div key={title} className="mt-5">
+        <dt className="text-label-l font-bold">{title}</dt><dd className="mt-1 text-body-s text-ink-2">{detail}</dd>
+      </div>)}</dl>
+    </dialog>
+  </>;
 }
 
-const control = "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-surface px-3 text-label hover:border-brand-300";
-
-export function Dashboard({ data: { today, games } }: { data: DashboardData }) {
-  const detail = useRef<HTMLElement>(null);
-  const [range, setRange] = useState(7);
-  const [custom, setCustom] = useState({ from: shift(today, -6), to: today });
-  const [metric, setMetric] = useState<Metric>("shares");
+export function Dashboard({ data: initial }: { data: GrowthData }) {
+  const [data, setData] = useState(initial);
+  const [tab, setTab] = useState<Tab>("overview");
   const [slug, setSlug] = useState("");
-  const first = games.reduce((day, g) => g.days[0]?.date < day ? g.days[0].date : day, today);
-  const period = range === -1 ? custom : { from: range ? shift(today, 1 - range) : first, to: today };
-  const sameYear = period.from.slice(0, 4) === period.to.slice(0, 4);
-  const rows = ranking(games, period, metric);
-  const game = rows.find(row => row.slug === slug) ?? rows[0];
-  const total = rows.reduce<number | null>((sum, r) =>
-    r.totals[metric] === null ? sum : (sum ?? 0) + r.totals[metric], null);
+  const [range, setRange] = useState<Range>("7");
+  const [custom, setCustom] = useState<Period>({ from: initial.from, to: initial.to });
+  const [pending, transition] = useTransition();
+  const [error, setError] = useState(false);
+  const dates = useRef<HTMLDialogElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const rows = useMemo(() => gameReports(data), [data]);
+  const overview = useGameTable(rows);
+  const content = useGameTable(rows);
+  const game = rows.find(row => row.slug === slug);
+  const exported = tab === "overview" ? overview.sorted : game ? [game] : content.sorted;
+  const audience = tab === "audience";
+  const first = kst(data.openedAt).slice(0,10);
+  const updated = kst(data.measuredAt);
 
-  return (
-    <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-title-1">대시보드</h1>
-          <p className="mt-1 text-body-s text-ink-3">{labels[metric]} 순위와 게임별 상세 추이</p>
+  function download() {
+    const name = audience ? "visitors" : game?.slug ?? "games";
+    downloadCsv(audience ? visitorCsv(data) : growthCsv(exported, data), name + "-" + data.from + "-" + data.to);
+  }
+
+  function update(next: Range, period?: Period) {
+    const today = kst(new Date().toISOString()).slice(0,10);
+    const requested = period ?? (next === "custom" ? { from: data.from, to: data.to } : preset(today, first, Number(next)));
+    setError(false);
+    transition(async () => {
+      try {
+        const result = await loadDashboard(requested);
+        setRange(next);
+        setData(result);
+      } catch {
+        setError(true);
+      }
+    });
+  }
+  function navigate(next: Tab, game = "") {
+    setTab(next);
+    setSlug(game);
+    heading.current?.scrollIntoView({ block: "start" });
+    heading.current?.focus({ preventScroll: true });
+  }
+  const open = (game: string) => navigate("content", game);
+
+  return <div className="flex min-w-0 flex-col gap-5 tabular-nums">
+    <div className="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <div className="flex items-center gap-3">
+          <h1 ref={heading} tabIndex={-1} className="scroll-mt-36 text-title-2 outline-none md:scroll-mt-24 md:text-title-1">대시보드</h1>
+          <Guide data={data} />
         </div>
-        <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
-          <div className="flex rounded-md border border-line bg-surface max-sm:w-full">
-            {[1, 7, 30, 0].map(n => (
-              <button key={n} aria-pressed={range === n} onClick={() => setRange(n)}
-                className={cx("h-10 flex-1 whitespace-nowrap rounded-md px-4 text-label",
-                  range === n ? "bg-primary font-bold text-white" : "hover:bg-brand-50")}>
-                {n === 1 ? "오늘" : n === 0 ? "전체" : n + "일"}
-              </button>
-            ))}
-          </div>
-          <details key={range + period.from + period.to} className="relative max-sm:flex-1">
-            <summary className={cx(control, "w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
-              <CalendarDays size={17} />{period.from.replaceAll("-", ".")} – {period.to.slice(sameYear ? 5 : 0).replaceAll("-", ".")}
-            </summary>
-            <form className="absolute left-0 z-10 mt-2 grid gap-3 rounded-lg border border-line bg-surface p-4 text-label shadow-md"
-              onSubmit={e => {
-                e.preventDefault();
-                const form = new FormData(e.currentTarget);
-                setCustom({ from: String(form.get("from")), to: String(form.get("to")) });
-                setRange(-1);
-                e.currentTarget.closest("details")!.open = false;
-              }}>
-              <label>시작일<input type="date" name="from" required min={first < shift(today,-365) ? first : shift(today,-365)} max={today}
-                defaultValue={period.from} className="ml-3" onChange={e => {
-                  const end = e.currentTarget.form!.elements.namedItem("to") as HTMLInputElement;
-                  end.min = e.target.value;
-                }} /></label>
-              <label>종료일<input type="date" name="to" required min={period.from} max={today}
-                defaultValue={period.to} className="ml-3" /></label>
-              <button className="rounded-md bg-primary py-2 font-bold text-white">적용</button>
-            </form>
-          </details>
-          <button className={control} onClick={() => download(rows, period)} disabled={!rows.length}>
-            <Download size={17} /> CSV
-          </button>
-        </div>
+        <p className={cx(note, "mt-1 flex items-center gap-1.5")} role="status">
+          <span className={cx("size-1.5 rounded-full", pending ? "animate-pulse bg-primary" : "bg-[#17a17e]")} />
+          {pending ? "최신 데이터를 불러오는 중" : updated.slice(5,16).replace("-", ".") + " 기준 · 한국 시간" + (data.priorFrom && data.to === data.today ? " · 오늘은 현재까지 집계" : "")}
+          <button aria-label="대시보드 새로고침" type="button" className="grid size-6 place-items-center hover:text-primary"
+            onClick={() => update(range)} disabled={pending}><RefreshCw size={14} className={pending ? "animate-spin" : ""} /></button>
+        </p>
       </div>
-      {!game ? <p className="py-20 text-center text-ink-3">공개된 게임이 없어요.</p> : (
-        <div className="grid items-start gap-5 tabular-nums lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <section className="rounded-xl border border-line bg-surface p-4 sm:p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-title-3">게임별 순위</h2>
-              <select aria-label="순위 기준" className={control} value={metric}
-                onChange={e => { setMetric(e.target.value as Metric); setSlug(""); }}>
-                {metrics.map(m => <option key={m} value={m}>{labels[m]}순</option>)}
-              </select>
-            </div>
-            <ol className="divide-y divide-line">
-              {rows.map((r,i) => (
-                <li key={r.slug}>
-                  <button onClick={() => {
-                    setSlug(r.slug);
-                    if (window.matchMedia("(max-width: 1023px)").matches) {
-                      detail.current?.scrollIntoView({ block: "start" });
-                    }
-                  }} aria-pressed={game.slug === r.slug}
-                    className={cx("flex w-full items-center gap-3 rounded-md border-l-4 px-2 py-3 text-left sm:pr-4",
-                      game.slug === r.slug ? "border-primary bg-brand-50" : "border-transparent hover:bg-bg")}>
-                    <span className="w-5 shrink-0 text-center text-subtitle-s">{i+1}</span>
-                    <Cover game={r} />
-                    <span className="min-w-0 flex-1 break-words text-subtitle-s">{r.title}</span>
-                    <b className="text-subtitle">{formatCount(r.totals[metric])}</b>
-                  </button>
-                </li>
-              ))}
-            </ol>
-            <div className="flex items-center justify-between border-t border-line px-3 pt-4 text-ink-2">
-              전체 {labels[metric]}<b className="text-title-3 text-ink">{formatCount(total)}</b>
-            </div>
-          </section>
-          <section ref={detail} className="flex min-w-0 scroll-mt-28 flex-col gap-5 rounded-xl border border-line bg-surface p-4 sm:p-6 lg:sticky lg:top-24">
-            <div className="flex items-center gap-4">
-              <Cover key={game.slug} game={game} large />
-              <h2 className="break-words text-title-3 sm:text-title-2">{game.title}</h2>
-            </div>
-            <div className="grid grid-cols-4 border-b border-line">
-              {metrics.map(m => (
-                <button key={m} aria-pressed={m === metric} onClick={() => { setSlug(game.slug); setMetric(m); }}
-                  className={cx("min-w-0 border-b-4 pb-3 text-left hover:bg-bg", metric === m ? "border-primary" : "border-transparent")}>
-                  <span className={cx("block text-label-s text-ink-2 sm:text-label-l", m !== "views" && "border-l border-line pl-2 sm:pl-5")}>
-                    {labels[m]}<b className="mt-1 block break-all text-subtitle text-ink sm:text-title-2">{formatCount(game.totals[m])}</b>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <DashboardChart key={game.slug + metric + period.from + period.to} points={series(game, period, metric)} compare={range !== 0} label={labels[metric]} />
-            <div className="border-t border-line pt-4 text-body-xs text-ink-3">
-              <p>{explanation[metric]}</p>
-              {metric !== "views" && (!game.since || game.since > period.from) &&
-                <p className="mt-1">{game.since && game.since <= period.to ? game.since + "부터 집계합니다. " : ""}— 표시는 수집 전입니다.</p>}
-            </div>
-          </section>
+      <fieldset disabled={pending} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] flex-wrap items-center gap-2 disabled:opacity-70 max-sm:w-full sm:flex">
+        <Segments<Range> label="조회 기간" items={presets} selected={range} change={r => update(r)} />
+        <button type="button" className={cx(control, range === "custom" && "border-primary text-brand-600")}
+          onClick={() => { setCustom({ from: data.from, to: data.to }); dates.current?.showModal(); }}>
+          <CalendarDays size={16} />{rangeText(data)}<span className="sr-only"> 기간 직접 지정</span>
+        </button>
+        <button type="button" className={control} onClick={download} disabled={audience ? !data.audience : !exported.length}
+          title={audience ? "일별 방문자 다운로드" : "현재 게임 지표 다운로드"}>
+          <Download size={16} /> CSV</button>
+      </fieldset>
+    </div>
+    <dialog ref={dates} className={dialog} aria-labelledby="growth-range">
+      <form onSubmit={e => { e.preventDefault(); dates.current?.close(); update("custom",custom); }}>
+        <div className="flex items-center justify-between gap-4"><h2 className="text-title-3" id="growth-range">기간 직접 지정</h2>
+          <button className={close} type="button" aria-label="기간 설정 닫기" onClick={() => dates.current?.close()}><X size={18} /></button></div>
+        <p className={cx(note,"mt-2")}>{kst(data.openedAt)}부터 오늘까지 조회할 수 있어요.</p>
+        <div className="my-5 grid gap-3 sm:grid-cols-2">
+          {(["from","to"] as const).map(k => <label key={k} className="flex flex-col gap-2 text-label font-bold">
+            {k === "from" ? "시작일" : "종료일"}
+            <input type="date" required className={control} value={custom[k]} min={first} max={data.today}
+              onChange={e => setCustom({ ...custom, [k]: e.target.value })} />
+          </label>)}
         </div>
-      )}
-    </>
-  );
+        {custom.from > custom.to && <p role="alert" className="mb-3 text-label text-blood">종료일을 시작일 이후로 선택해 주세요.</p>}
+        <button className="h-11 w-full rounded-md bg-primary text-label-l font-bold text-white disabled:opacity-50"
+          disabled={!custom.from || !custom.to || custom.from > custom.to} type="submit">적용</button>
+      </form>
+    </dialog>
+    {error && <p role="alert" className="rounded-lg bg-warn-bg px-4 py-3 text-body-s text-warn-fg">데이터를 갱신하지 못했어요. 기존 기간을 유지하고 있어요. 새로고침으로 다시 시도해 주세요.</p>}
+    <nav className="-mt-1 flex gap-5 border-b border-[#d6e3f2] sm:gap-8" aria-label="대시보드 분석">
+      {tabs.map(([key,label]) => <button key={key} type="button" aria-current={tab === key ? "page" : undefined}
+        className={cx("-mb-px border-b-[3px] pb-3 text-label-l font-bold sm:text-subtitle-s",
+          tab === key ? "border-primary text-brand-600" : "border-transparent text-ink-3 hover:text-ink")}
+        onClick={() => navigate(key)}>{label}</button>)}
+    </nav>
+    <div aria-busy={pending} className="flex min-w-0 flex-col gap-4">
+      {tab === "overview" && <Overview table={overview} data={data} rows={rows} open={open} />}
+      {tab === "content" && <Content table={content} data={data} rows={rows} slug={slug} open={open} />}
+      {tab === "audience" && <Audience data={data} rows={rows} open={open} />}
+    </div>
+    <footer className={cx(note,"flex flex-wrap justify-between gap-2 pb-3")}>
+      <span>집계 시작 {kst(data.openedAt)} · KST</span>
+      {data.priorFrom && data.priorTo ? <span>직전 기간 {rangeText({ from: data.priorFrom, to: data.priorTo })}</span>
+        : <span>같은 길이의 직전 기간이 쌓이면 증감을 표시해요.</span>}
+    </footer>
+  </div>;
 }
