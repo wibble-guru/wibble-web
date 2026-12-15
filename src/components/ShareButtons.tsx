@@ -3,7 +3,7 @@
 import { reportEvent } from "@/lib/game-events";
 import Script from "next/script";
 import { useRef, useState } from "react";
-import { getKakao, KAKAO_SDK_INTEGRITY, KAKAO_SDK_SRC } from "@/lib/kakao";
+import { getKakao, kakaoCallback, prepareKakaoCode, KAKAO_SDK_INTEGRITY, KAKAO_SDK_SRC } from "@/lib/kakao";
 import { cx } from "@/lib/format";
 import { InstagramIcon, KakaoIcon, LinkIcon } from "./icons";
 
@@ -49,6 +49,7 @@ export function ShareButtons({ slug, url, title, description, image, ctaLabel = 
     const dimensions = image.width && image.height ? { imageWidth: image.width, imageHeight: image.height } : {};
     kakao.Share.sendDefault({
       objectType: "feed",
+      ...kakaoCallback(slug),
       content: { title, description, imageUrl: image.url, ...dimensions, link },
       buttons: [{ title: ctaLabel, link }],
     });
@@ -85,7 +86,7 @@ export function ShareButtons({ slug, url, title, description, image, ctaLabel = 
 
   return (
     <div className={cx("flex flex-col gap-2", align === "center" ? "items-center" : "items-start")}>
-      <Script src={KAKAO_SDK_SRC} integrity={KAKAO_SDK_INTEGRITY} crossOrigin="anonymous" strategy="lazyOnload" />
+      <Script src={KAKAO_SDK_SRC} integrity={KAKAO_SDK_INTEGRITY} crossOrigin="anonymous" strategy="lazyOnload" onReady={() => void prepareKakaoCode(slug)} />
       <div className="flex gap-7">
         <button type="button" onClick={shareKakao} className={button}>
           <span className={cx(square, "bg-kakao")}><KakaoIcon /></span>카카오톡
