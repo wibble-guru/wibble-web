@@ -74,7 +74,7 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
             게임을 불러오는 중…
           </div>
         )}
-        {canPlay && <GameFrame key={runId} slug={slug} title={title} gameUrl={gameUrl} theme={theme} onStart={recordStart} onResult={markFinished} />}
+        {canPlay && <GameFrame key={slug + ":" + runId} slug={slug} title={title} gameUrl={gameUrl} theme={theme} onStart={recordStart} onResult={markFinished} />}
         {gameUrl === null && (
           <div className={cx("absolute inset-0 grid place-content-center gap-2 px-6 text-center", horror ? "text-mist-3" : "text-ink-2")}>
             <span aria-hidden className="text-[48px] leading-none">🛠️</span>
@@ -122,6 +122,8 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
   const router = useRouter();
   const playId = useRef<string | null>(null);
 
+  const [record] = useState(() => gameEvents((kind, id) => reportEvent(slug, kind, id)));
+
   // 이 iframe이 뜬 것 = 게임 한 판 실행. (처음부터를 누르면 key가 바뀌어 새로 마운트된다)
   // 실행 기록에 쓴 playId가 이 판의 결과 공유 주소가 된다.
   useEffect(() => {
@@ -131,7 +133,6 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
 
   useEffect(() => {
     const gameOrigin = new URL(gameUrl, window.location.href).origin;
-    const record = gameEvents((kind, id) => reportEvent(slug, kind, id));
     function onMessage(event: MessageEvent) {
       const frame = iframeRef.current?.contentWindow;
       if (!frame || event.source !== frame || event.origin !== gameOrigin) return;
@@ -162,7 +163,7 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [gameUrl, onResult, router, slug, theme]);
+  }, [gameUrl, onResult, record, router, slug, theme]);
 
   return (
     <iframe

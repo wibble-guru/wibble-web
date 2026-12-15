@@ -26,7 +26,7 @@ export function DashboardChart({ points, compare, label }: { points: Points; com
         <h3 className="text-subtitle">일별 {label}</h3>
         <div className="flex items-center gap-3 text-label-s text-ink-2">
           <span className="inline-flex items-center gap-1.5"><span className="w-5 border-t-[3px] border-primary" />선택 기간</span>
-          {compare && <span className="inline-flex items-center gap-1.5"><span className="w-5 border-t-2 border-dashed border-slate-400" />직전 {points.length}일</span>}
+          {previous && <span className="inline-flex items-center gap-1.5"><span className="w-5 border-t-2 border-dashed border-slate-400" />직전 {points.length}일</span>}
         </div>
       </div>
       <div className="h-[240px] min-w-0 text-caption text-ink-3 sm:h-[300px]">
@@ -45,16 +45,16 @@ export function DashboardChart({ points, compare, label }: { points: Points; com
               <XAxis dataKey="date" tickFormatter={shortDate} tickLine={false} axisLine={{ stroke: "#ccd9e9" }}
                 padding={{ left: 8, right: 4 }} tickMargin={9} interval="preserveStartEnd" minTickGap={12} />
               <YAxis width="auto" tickFormatter={formatCount} tickLine={false} axisLine={false} allowDecimals={false}
-                domain={[0, (max: number) => Math.max(max, 4)]} />
+                domain={[0, (max: number) => Math.max(4, Math.ceil(max / 4) * 4)]} />
               <Tooltip isAnimationActive={false} cursor={{ stroke: "#8ec5f7", strokeDasharray: "4 3" }}
                 content={({ active, activeIndex }) => {
                   const point = points[Number(activeIndex)];
-                  return active && point ? <PointInfo point={point} compare={compare} /> : null;
+                  return active && point ? <PointInfo point={point} compare={previous} /> : null;
                 }} />
               <Area dataKey="current" stroke={blue} strokeWidth={3} fill="url(#viewsFill)" isAnimationActive={false}
                 dot={dots ? { r: 4, fill: "white", strokeWidth: 2.5 } : false} activeDot={{ r: 6 }} />
               {previous && <Line dataKey="previous" stroke={grey} strokeWidth={2} strokeDasharray="6 5" isAnimationActive={false}
-                dot={dots ? { r: 3.5, fill: "white", strokeWidth: 2 } : false} activeDot={{ r: 5 }} />}
+                dot={dots ? { r: 3.5, fill: "white", strokeWidth: 2, strokeDasharray: "none" } : false} activeDot={{ r: 5 }} />}
             </ComposedChart>
           </ResponsiveContainer>
         )}

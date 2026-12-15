@@ -2,7 +2,7 @@
 
 import { CalendarDays, Download } from "lucide-react";
 import Image from "next/image";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   exportCsv, formatCount, labels, metrics, ranking, series, shift,
   type DashboardData, type Game, type Metric, type Period,
@@ -42,12 +42,14 @@ function download(rows: ReturnType<typeof ranking>, period: Period) {
 const control = "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-line bg-surface px-3 text-label hover:border-brand-300";
 
 export function Dashboard({ data: { today, games } }: { data: DashboardData }) {
+  const detail = useRef<HTMLElement>(null);
   const [range, setRange] = useState(7);
   const [custom, setCustom] = useState({ from: shift(today, -6), to: today });
   const [metric, setMetric] = useState<Metric>("shares");
   const [slug, setSlug] = useState("");
   const first = games.reduce((day, g) => g.days[0]?.date < day ? g.days[0].date : day, today);
   const period = range === -1 ? custom : { from: range ? shift(today, 1 - range) : first, to: today };
+  const sameYear = period.from.slice(0, 4) === period.to.slice(0, 4);
   const rows = ranking(games, period, metric);
   const game = rows.find(row => row.slug === slug) ?? rows[0];
   const total = rows.reduce<number | null>((sum, r) =>
@@ -70,9 +72,9 @@ export function Dashboard({ data: { today, games } }: { data: DashboardData }) {
               </button>
             ))}
           </div>
-          <details className="relative max-sm:flex-1">
+          <details key={range + period.from + period.to} className="relative max-sm:flex-1">
             <summary className={cx(control, "w-full cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
-              <CalendarDays size={17} />{period.from.replaceAll("-", ".")} – {period.to.slice(period.to.slice(0,4) === period.from.slice(0,4) ? 5 : 0).replaceAll("-", ".")}
+              <CalendarDays size={17} />{period.from.replaceAll("-", ".")} – {period.to.slice(sameYear ? 5 : 0).replaceAll("-", ".")}
             </summary>
             <form className="absolute left-0 z-10 mt-2 grid gap-3 rounded-lg border border-line bg-surface p-4 text-label shadow-md"
               onSubmit={e => {
@@ -83,12 +85,12 @@ export function Dashboard({ data: { today, games } }: { data: DashboardData }) {
                 e.currentTarget.closest("details")!.open = false;
               }}>
               <label>시작일<input type="date" name="from" required min={first < shift(today,-365) ? first : shift(today,-365)} max={today}
-                key={period.from} defaultValue={period.from} className="ml-3" onChange={e => {
+                defaultValue={period.from} className="ml-3" onChange={e => {
                   const end = e.currentTarget.form!.elements.namedItem("to") as HTMLInputElement;
                   end.min = e.target.value;
                 }} /></label>
               <label>종료일<input type="date" name="to" required min={period.from} max={today}
-                key={period.to + "-to"} defaultValue={period.to} className="ml-3" /></label>
+                defaultValue={period.to} className="ml-3" /></label>
               <button className="rounded-md bg-primary py-2 font-bold text-white">적용</button>
             </form>
           </details>
@@ -110,7 +112,12 @@ export function Dashboard({ data: { today, games } }: { data: DashboardData }) {
             <ol className="divide-y divide-line">
               {rows.map((r,i) => (
                 <li key={r.slug}>
-                  <button onClick={() => setSlug(r.slug)} aria-pressed={game.slug === r.slug}
+                  <button onClick={() => {
+                    setSlug(r.slug);
+                    if (window.matchMedia("(max-width: 1023px)").matches) {
+                      detail.current?.scrollIntoView({ block: "start" });
+                    }
+                  }} aria-pressed={game.slug === r.slug}
                     className={cx("flex w-full items-center gap-3 rounded-md border-l-4 px-2 py-3 text-left sm:pr-4",
                       game.slug === r.slug ? "border-primary bg-brand-50" : "border-transparent hover:bg-bg")}>
                     <span className="w-5 shrink-0 text-center text-subtitle-s">{i+1}</span>
@@ -125,7 +132,7 @@ export function Dashboard({ data: { today, games } }: { data: DashboardData }) {
               전체 {labels[metric]}<b className="text-title-3 text-ink">{formatCount(total)}</b>
             </div>
           </section>
-          <section className="flex min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-4 sm:p-6 lg:sticky lg:top-24">
+          <section ref={detail} className="flex min-w-0 scroll-mt-28 flex-col gap-5 rounded-xl border border-line bg-surface p-4 sm:p-6 lg:sticky lg:top-24">
             <div className="flex items-center gap-4">
               <Cover key={game.slug} game={game} large />
               <h2 className="break-words text-title-3 sm:text-title-2">{game.title}</h2>
