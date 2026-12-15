@@ -1,4 +1,5 @@
 import "server-only";
+import { dashboardSchema } from "./dashboard";
 import { z } from "zod";
 import { ApiConfigError, ApiContractError, ApiRequestError, parse, request } from "@/lib/api/client";
 import type { DurationSort } from "@/lib/test-duration";
@@ -109,3 +110,7 @@ export const deleteTest = (slug: string) => write("DELETE", `/psychology-tests/$
 export const createCategory = (input: CategoryInput) => write("POST", "/psychology-categories", input);
 export const updateCategory = (slug: string, input: CategoryInput) => write("PUT", `/psychology-categories/${slug}`, input);
 export const deleteCategory = (slug: string) => write("DELETE", `/psychology-categories/${slug}`);
+
+export function getDashboard() {
+  return readAdmin("/dashboard", dashboardSchema);
+}
