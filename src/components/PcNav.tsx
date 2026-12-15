@@ -42,6 +42,7 @@ function NavLinks({ pathname }: { pathname: string }) {
         const active = l.match(pathname);
         return (
           <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}
+            prefetch={pathname === "/" && l.href === "/tests" ? true : "auto"}
             className={cx("text-subtitle transition-colors", active ? "text-primary" : "text-ink-2 hover:text-ink")}>
             {l.label}
           </Link>
