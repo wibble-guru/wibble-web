@@ -24,8 +24,8 @@ function Visitors({ data }: Pick<Props, "data">) {
   return <>
     <Stats selected={index} onSelect={setIndex} items={[
       { label: names[0], value: a.visitors, prior: p?.visitors, icon: UsersRound, sub: "기간 중 중복 제외" },
-      { label: names[1], value: a.newVisitors, prior: p?.newVisitors, icon: UserPlus, sub: "전체의 " + percent(ratio(a.newVisitors, a.visitors)) },
-      { label: names[2], value: returning, prior: p ? p.visitors - p.newVisitors : null, icon: UserRoundCheck, sub: "전체의 " + percent(ratio(returning, a.visitors)) },
+      { label: names[1], value: a.newVisitors, prior: p?.newVisitors, icon: UserPlus, sub: a.visitors ? "전체의 " + percent(ratio(a.newVisitors, a.visitors)) : "기간 중 첫 방문" },
+      { label: names[2], value: returning, prior: p ? p.visitors - p.newVisitors : null, icon: UserRoundCheck, sub: a.visitors ? "전체의 " + percent(ratio(returning, a.visitors)) : "기간 전 방문 이력" },
     ]} />
     <div className={split}>
       <Card>
@@ -61,7 +61,7 @@ function Visitors({ data }: Pick<Props, "data">) {
               </div>)}
         </div>}
         <p className={cx(note,"mt-auto flex items-start gap-1.5")}><CalendarClock size={15} className="mt-0.5 shrink-0" />
-          재방문할 날짜가 온전히 지난 방문자만 분모에 포함해요.</p>
+          재방문할 날짜가 온전히 지난 방문자만 분모에 넣어요. {data.retention?.eligibleD7 === 0 && data.from >= shift(data.today, -7) && "D7은 8일 이상 지난 신규 방문이 필요해요. 30일 범위에서 확인해 보세요."}</p>
       </Card>
       <Card>
         <Heading title="한 번 방문해서 얼마나 플레이할까" sub="30분 동안 활동이 없으면 새 세션으로 구분해요." />

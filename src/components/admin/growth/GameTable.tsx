@@ -8,9 +8,7 @@ const names = { ...labels, startRate: "시작률", completionRate: "완료율", 
 const columns: SortKey[] = [...metrics, "startRate", "completionRate", "shareRate", "referrals", "average"];
 const rates = ["startRate", "completionRate", "shareRate"] as const;
 
-export function GameTable({ rows, open, expired, filters = false }: {
-  rows: Report[]; open: (slug: string) => void; expired: boolean; filters?: boolean;
-}) {
+export function useGameTable(rows: Report[]) {
   const [sort, setSort] = useState<SortKey>("views");
   const [descending, setDescending] = useState(true);
   const [query, setQuery] = useState("");
@@ -19,7 +17,16 @@ export function GameTable({ rows, open, expired, filters = false }: {
   const options = [...new Set(rows.flatMap(categories))];
   const matches = rows.filter(r => (!category || categories(r).includes(category))
     && r.title.toLowerCase().includes(query.trim().toLowerCase()));
-  const sorted = sortReports(matches, sort, descending);
+  return { sorted: sortReports(matches, sort, descending), total: rows.length, sort, setSort, descending, setDescending,
+    options, query, setQuery, category, setCategory };
+}
+
+export type GameTableState = ReturnType<typeof useGameTable>;
+
+export function GameTable({ table, open, expired, filters = false }: {
+  table: GameTableState; open: (slug: string) => void; expired: boolean; filters?: boolean;
+}) {
+  const { sorted, total, sort, setSort, descending, setDescending, options, query, setQuery, category, setCategory } = table;
   const visible = columns.filter(key => !(expired && key === "referrals") && (filters || key !== "average"));
   return <Card>
     <Heading title="게임별 성과" sub="열 제목을 눌러 정렬하고 게임을 선택해 문항과 결과를 살펴보세요.">
@@ -68,7 +75,7 @@ export function GameTable({ rows, open, expired, filters = false }: {
         {!expired && <td>{count(r.referrals)}</td>}
         {filters && <td>{duration(r.funnel.average)}</td>}
       </tr>)}</tbody>
-    </Table> : <Empty>{rows.length ? "조건에 맞는 게임이 없어요." : "공개한 게임이 없어요."}</Empty>}
+    </Table> : <Empty>{total ? "조건에 맞는 게임이 없어요." : "공개한 게임이 없어요."}</Empty>}
     <p className={note}>시작률은 연동 방문, 완료율은 시작 방문, 공유율은 완료 방문 기준이에요. 분모가 없거나 수집 전이면 —로 표시해요.</p>
   </Card>;
 }

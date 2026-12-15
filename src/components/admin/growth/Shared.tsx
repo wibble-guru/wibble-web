@@ -195,3 +195,11 @@ export function Devices({ rows, data }: { rows: GrowthData["funnels"]; data: Gro
     </> : <Empty>상세 방문이 들어오면 기기별 전환율을 비교할 수 있어요.</Empty>}
   </Card>;
 }
+
+export function downloadCsv(body: string, filename: string) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([body], { type: "text/csv;charset=utf-8" }));
+  link.download = "wibble-" + filename + ".csv";
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}

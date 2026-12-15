@@ -166,14 +166,15 @@ export function sortReports(rows: Report[], key: SortKey, descending: boolean) {
   });
 }
 
-export function growthCsv(rows: Report[], period: Period) {
+export function growthCsv(rows: Report[], period: Period & { identityFrom?: string }) {
+  const expired = period.identityFrom && period.from < period.identityFrom;
   return csvFile([
     ["게임", "분류", "시작일", "종료일", ...metrics.map(m => labels[m]), "연동 방문", "시작 방문", "완료 방문",
       "공유 방문", "시작률", "완료율", "공유율", "평균 완료 시간(ms)", "공유 유입", "유입 후 시작", "연동 상태"],
     ...rows.map(r => [r.title, r.info?.categories ?? "", period.from, period.to, ...metrics.map(m => r.totals[m]),
       r.funnel.entries, r.funnel.started, r.funnel.finished, r.funnel.shared,
       ...[r.funnel.startRate, r.funnel.completionRate, r.funnel.shareRate].map(v => v === null ? null : percent(v)),
-      r.funnel.average === null ? null : Math.round(r.funnel.average), r.referrals, r.referredStarts,
+      r.funnel.average === null ? null : Math.round(r.funnel.average), expired ? null : r.referrals, expired ? null : r.referredStarts,
       r.live ? "연동" : r.pending ? "미연동" : "수집 대기"]),
   ]);
 }
@@ -266,4 +267,23 @@ export function channelRows(data: GrowthData, slug?: string) {
     c.shared += row.shared;
   }
   return Array.from(channels.values()).sort((a, b) => b.sessions - a.sessions || b.actions - a.actions);
+}
+
+export function visitorCsv(data: GrowthData) {
+  const visitors = visitorSeries(data, "visitors");
+  const fresh = visitorSeries(data, "newVisitors");
+  const returning = visitorSeries(data, "returning");
+  return csvFile([
+    ["날짜(한국 시간)", "방문자 수", "신규 방문자", "재방문자"],
+    ...visitors.map((v,i) => [v.date, v.current, fresh[i].current, returning[i].current]),
+  ]);
+}
+
+export function stepCsv(game: Game, period: Period, rows: ReturnType<typeof stepSummary>) {
+  return csvFile([
+    ["게임", "시작일", "종료일", "단계", "도달", "첫 응답", "채점", "정답", "누적 응답 시간(ms)", "시간 기록", "미완료", "선택 분포(건)"],
+    ...rows.map(s => [game.title, period.from, period.to, s.step, s.reached, s.answered, s.graded, s.right,
+      s.elapsedMs, s.timed, s.unfinished,
+      Array.from(s.options, ([key,n]) => choiceLabel(game.slug,key) + " " + n + "건").join(" / ")]),
+  ]);
 }

@@ -1,7 +1,7 @@
-import { ArrowLeft, ChevronDown } from "lucide-react";
+import { ArrowLeft, ChevronDown, Download } from "lucide-react";
 import { useState } from "react";
 import {
-  choiceLabel, duration, formatCount as count, kst, labels, metrics, percent, ratio, series, stepSummary,
+  choiceLabel, duration, formatCount as count, kst, labels, metrics, percent, ratio, series, stepCsv, stepSummary,
   type Metric, type Report,
 } from "@/lib/admin/dashboard";
 import type { GrowthData } from "@/lib/admin/growth-schema";
@@ -9,7 +9,7 @@ import { cx } from "@/lib/format";
 import { DashboardChart } from "../DashboardChart";
 import { explanations } from "./Overview";
 import {
-  Card, Connection, control, Conversion, Cover, Devices, Empty, Heading, link, Meter, note, Referrals,
+  Card, Connection, control, Conversion, Cover, Devices, downloadCsv, Empty, Heading, link, Meter, note, Referrals,
   split, Stats, Table,
 } from "./Shared";
 
@@ -46,7 +46,11 @@ function Steps({ game, data }: Props) {
   const step = steps.find(s => s.step === selected) ?? steps.find(s => s.unfinished === peak);
   const options = step ? Array.from(step.options).sort(([a],[b]) => a-b) : [];
   return <Card>
-    <Heading title="단계별 진행" sub="단계를 선택하면 첫 선택 분포를 볼 수 있어요. 미완료는 끝나지 않은 판의 마지막 도달 단계로, 진행 중인 판도 포함해요." />
+    <Heading title="단계별 진행" sub="단계를 선택하면 첫 선택 분포를 볼 수 있어요. 미완료는 끝나지 않은 판의 마지막 도달 단계로, 진행 중인 판도 포함해요.">
+      {steps.length > 0 && <button className={control} type="button"
+        onClick={() => downloadCsv(stepCsv(game,data,steps), game.slug + "-steps-" + data.from + "-" + data.to)}>
+        <Download size={15} /> 단계 CSV</button>}
+    </Heading>
     {step ? <>
       <Table title="단계별 도달과 첫 응답, 미완료 비율" sticky>
         <thead><tr>

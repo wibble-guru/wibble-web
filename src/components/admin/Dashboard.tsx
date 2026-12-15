@@ -3,13 +3,14 @@
 import { CalendarDays, CircleHelp, Download, RefreshCw, X } from "lucide-react";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { loadDashboard } from "@/app/admin/(panel)/dashboard/actions";
-import { gameReports, growthCsv, kst, preset, sortReports, type Period } from "@/lib/admin/dashboard";
+import { gameReports, growthCsv, kst, preset, visitorCsv, type Period } from "@/lib/admin/dashboard";
 import type { GrowthData } from "@/lib/admin/growth-schema";
 import { cx } from "@/lib/format";
 import { Overview } from "./growth/Overview";
 import { Content } from "./growth/Content";
 import { Audience } from "./growth/Audience";
-import { control, note, Segments } from "./growth/Shared";
+import { useGameTable } from "./growth/GameTable";
+import { control, downloadCsv, note, Segments } from "./growth/Shared";
 
 const tabs = [["overview", "전체 현황"], ["content", "콘텐츠 분석"], ["audience", "사용자 분석"]] as const;
 const presets = [["1", "오늘"], ["7", "7일"], ["30", "30일"], ["0", "전체"]] as const;
@@ -21,15 +22,6 @@ function rangeText({ from, to }: Period) {
   if (from === to) return start;
   const end = (from.slice(0,4) === to.slice(0,4) ? to.slice(5) : to).replaceAll("-", ".");
   return start + " – " + end;
-}
-
-function download(data: GrowthData) {
-  const rows = sortReports(gameReports(data), "views", true);
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([growthCsv(rows, data)], { type: "text/csv;charset=utf-8" }));
-  link.download = "wibble-" + data.from + "-" + data.to + ".csv";
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 const dialog = "fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-32px)] max-w-lg overflow-auto rounded-2xl bg-white p-5 text-ink shadow-xl backdrop:bg-ink/35 sm:p-7";
@@ -71,8 +63,18 @@ export function Dashboard({ data: initial }: { data: GrowthData }) {
   const dates = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const rows = useMemo(() => gameReports(data), [data]);
+  const overview = useGameTable(rows);
+  const content = useGameTable(rows);
+  const game = rows.find(row => row.slug === slug);
+  const exported = tab === "overview" ? overview.sorted : game ? [game] : content.sorted;
+  const audience = tab === "audience";
   const first = kst(data.openedAt).slice(0,10);
   const updated = kst(data.measuredAt);
+
+  function download() {
+    const name = audience ? "visitors" : game?.slug ?? "games";
+    downloadCsv(audience ? visitorCsv(data) : growthCsv(exported, data), name + "-" + data.from + "-" + data.to);
+  }
 
   function update(next: Range, period?: Period) {
     const today = kst(new Date().toISOString()).slice(0,10);
@@ -105,7 +107,7 @@ export function Dashboard({ data: initial }: { data: GrowthData }) {
         </div>
         <p className={cx(note, "mt-1 flex items-center gap-1.5")} role="status">
           <span className={cx("size-1.5 rounded-full", pending ? "animate-pulse bg-primary" : "bg-[#17a17e]")} />
-          {pending ? "최신 데이터를 불러오는 중" : updated.slice(5,16).replace("-", ".") + " 기준 · 한국 시간"}
+          {pending ? "최신 데이터를 불러오는 중" : updated.slice(5,16).replace("-", ".") + " 기준 · 한국 시간" + (data.priorFrom && data.to === data.today ? " · 오늘은 현재까지 집계" : "")}
           <button aria-label="대시보드 새로고침" type="button" className="grid size-6 place-items-center hover:text-primary"
             onClick={() => update(range)} disabled={pending}><RefreshCw size={14} className={pending ? "animate-spin" : ""} /></button>
         </p>
@@ -116,7 +118,8 @@ export function Dashboard({ data: initial }: { data: GrowthData }) {
           onClick={() => { setCustom({ from: data.from, to: data.to }); dates.current?.showModal(); }}>
           <CalendarDays size={16} />{rangeText(data)}<span className="sr-only"> 기간 직접 지정</span>
         </button>
-        <button type="button" className={control} onClick={() => download(data)} title="게임별 지표 다운로드">
+        <button type="button" className={control} onClick={download} disabled={audience ? !data.audience : !exported.length}
+          title={audience ? "일별 방문자 다운로드" : "현재 게임 지표 다운로드"}>
           <Download size={16} /> CSV</button>
       </fieldset>
     </div>
@@ -145,8 +148,8 @@ export function Dashboard({ data: initial }: { data: GrowthData }) {
         onClick={() => navigate(key)}>{label}</button>)}
     </nav>
     <div aria-busy={pending} className="flex min-w-0 flex-col gap-4">
-      {tab === "overview" && <Overview data={data} rows={rows} open={open} />}
-      {tab === "content" && <Content data={data} rows={rows} slug={slug} open={open} />}
+      {tab === "overview" && <Overview table={overview} data={data} rows={rows} open={open} />}
+      {tab === "content" && <Content table={content} data={data} rows={rows} slug={slug} open={open} />}
       {tab === "audience" && <Audience data={data} rows={rows} open={open} />}
     </div>
     <footer className={cx(note,"flex flex-wrap justify-between gap-2 pb-3")}>

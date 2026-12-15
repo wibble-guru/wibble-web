@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { channelRows, choiceLabel, duration, funnel, gameReports, growthCsv, kst, percent, preset, ratio,
-  sortReports, stepSummary, totalGame, summarize, visitorSeries } from "../src/lib/admin/dashboard.ts";
+  sortReports, stepCsv, stepSummary, totalGame, summarize, visitorCsv, visitorSeries } from "../src/lib/admin/dashboard.ts";
 import { opportunities, quadrants } from "../src/lib/admin/opportunities.ts";
 
 const day = "2026-12-16";
@@ -88,4 +88,16 @@ test("표본이 작은 게임의 실험 제안은 보류하고 같은 단계의 
   assert.equal(candidate.peers, .9);
   assert.equal(quadrants(rows).promote[0].slug,game);
   assert.equal(quadrants(rows).improve[0].slug,meme);
+});
+
+test("파일에는 선택한 정렬과 필터를 반영하고 방문자 보존 범위 밖 유입은 비워 둔다", () => {
+  const rows = sortReports(gameReports(data), "views", false);
+  const csv = growthCsv(rows, data);
+  assert.ok(csv.indexOf("=CSV") < csv.indexOf("사투리 고사"));
+  assert.ok(!growthCsv(rows.slice(1), data).includes("=CSV"));
+  assert.ok(growthCsv([rows[1]], { ...data, identityFrom:"2026-12-17" }).endsWith('"","","연동"'));
+  const series = visitorCsv({ ...data, dailyVisitors: [{day, visitors: 12, newVisitors: 4}] });
+  assert.ok(series.endsWith('"2026-12-16","12","4","8"'));
+  const steps = stepSummary([{ step: 1, optionNo: 2, correct: false, reached: 3, timed: 3, elapsedMs: 1000, lastUnfinished: 2 }]);
+  assert.ok(stepCsv(rows[1], data, steps).endsWith('"1000","3","2","2번 3건"'));
 });

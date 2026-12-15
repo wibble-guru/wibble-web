@@ -5,7 +5,7 @@ import type { GrowthData } from "@/lib/admin/growth-schema";
 import { minimum, quadrants } from "@/lib/admin/opportunities";
 import { cx, formatCount as compact } from "@/lib/format";
 import { Card, Empty, Heading, link, note, Table } from "./Shared";
-import { GameTable } from "./GameTable";
+import { GameTable, type GameTableState } from "./GameTable";
 import { Detail } from "./Detail";
 
 type Open = (slug: string) => void;
@@ -79,7 +79,7 @@ function Matrix({ rows, open }: Omit<Props, "data">) {
           {games.length ? games.map(r => <button key={r.slug} className={link} onClick={() => open(r.slug)}>{r.title} <ArrowRight size={14} /></button>) :
             <p className={note}>현재 조건에 맞는 게임이 없어요.</p>}
         </div>)}
-      <p className={cx(note, "sm:col-span-2")}>점선은 완료 방문 {minimum}건 이상인 게임들의 중앙값이에요. 조회수 {count(cuts.x)}회와 공유율 {percent(cuts.y)}을 기준으로 비교해요.</p>
+      <p className={cx(note, "sm:col-span-2")}>점선은 완료 방문 {minimum}건 이상인 게임을 기준으로 그렸어요. 조회수 중앙값은 {count(cuts.x)}회, 공유율 중앙값은 {percent(cuts.y)}예요.</p>
     </div> : <p className={note}>완료 방문이 {minimum}건 이상인 게임이 두 개 이상이면 중앙값을 기준으로 노출이나 공유 개선을 시험할 게임을 표시해요.</p>}
   </Card>;
 }
@@ -110,11 +110,11 @@ function Categories({ rows, data }: Omit<Props, "open">) {
   </Card>;
 }
 
-export function Content({ data, rows, open, slug }: Props & { slug: string }) {
+export function Content({ data, rows, open, slug, table }: Props & { slug: string; table: GameTableState }) {
   const selected = rows.find(row => row.slug === slug);
   return selected ? <Detail key={selected.slug} data={data} rows={rows} game={selected} open={open} /> : <>
     <Matrix rows={rows} open={open} />
-    <GameTable rows={rows} open={open} filters expired={data.from < data.identityFrom} />
+    <GameTable table={table} open={open} filters expired={data.from < data.identityFrom} />
     <Categories rows={rows} data={data} />
   </>;
 }

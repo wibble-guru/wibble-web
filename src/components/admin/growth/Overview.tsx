@@ -8,7 +8,7 @@ import type { GrowthData } from "@/lib/admin/growth-schema";
 import { minimum, opportunities, quadrants } from "@/lib/admin/opportunities";
 import { cx } from "@/lib/format";
 import { DashboardChart } from "../DashboardChart";
-import { GameTable } from "./GameTable";
+import { GameTable, type GameTableState } from "./GameTable";
 import { Card, Conversion, Heading, link, Meter, note, split, Stats } from "./Shared";
 
 export const explanations = {
@@ -29,7 +29,7 @@ function Actions({ data, rows, open }: { data: GrowthData; rows: Report[]; open:
   const total = funnel(data.funnels, data);
   const candidate = opportunities(rows, total)[0];
   const promote = quadrants(rows)?.promote[0];
-  const best = rows.slice().sort((a, b) => b.funnel.entries - a.funnel.entries || b.totals.views - a.totals.views)[0];
+  const best = rows.filter(r => !r.pending).sort((a, b) => b.funnel.entries - a.funnel.entries || b.totals.views - a.totals.views)[0];
   const pending = rows.find(row => row.pending);
   const low = (best?.funnel.entries ?? 0) < minimum || total.entries - (best?.funnel.entries ?? 0) < minimum;
   return <Card>
@@ -41,7 +41,7 @@ function Actions({ data, rows, open }: { data: GrowthData; rows: Report[]; open:
     {candidate || promote ? <div className="grid gap-4 sm:grid-cols-[repeat(auto-fit,minmax(280px,1fr))]">
       {candidate && <div className="flex flex-col items-start gap-2 rounded-lg bg-[#f4f8fe] p-4">
         <h3 className="text-subtitle-s">{candidate.row.title} · {suggestions[candidate.stage][0]} 개선</h3>
-        <p className="text-body-s text-ink-2">{count(candidate.volume)}건 중 전환율은 <b>{percent(candidate.rate)}</b>로, 다른 게임의 {percent(candidate.peers)}보다 {((candidate.peers - candidate.rate) * 100).toFixed(1)}%p 낮아요. {suggestions[candidate.stage][1]}</p>
+        <p className="text-body-s text-ink-2">대상 방문 {count(candidate.volume)}건의 전환율은 <b>{percent(candidate.rate)}</b>로, 다른 게임의 {percent(candidate.peers)}보다 {((candidate.peers - candidate.rate) * 100).toFixed(1)}%p 낮아요. {suggestions[candidate.stage][1]}</p>
         <button type="button" className={cx(link, "mt-auto")} onClick={() => open(candidate.row.slug)}>단계별 분석 <ArrowRight size={15} /></button>
       </div>}
       {promote && <div className="flex flex-col items-start gap-2 rounded-lg bg-[#eefaf7] p-4">
@@ -54,7 +54,7 @@ function Actions({ data, rows, open }: { data: GrowthData; rows: Report[]; open:
         <p className="max-w-[680px] text-body-s text-ink-2">{low ?
           "게임과 비교군에 각각 연동 방문이 " + minimum + "건 이상 쌓이면 시작률을 비교해요. 완료율과 공유율도 직전 단계에서 같은 기준을 적용해요." :
           "현재 비교 기준에 해당하는 개선 후보가 없어요. 콘텐츠 분석에서 게임별 미완료 단계와 공유 성과를 확인해 보세요."}</p>
-        {best && low && <div className="w-full sm:w-60">
+        {best && best.funnel.entries < minimum && <div className="w-full sm:w-60">
           <div className="mb-2 flex items-center justify-between gap-3 text-label">
             <button type="button" className={cx(link, "min-w-0")} onClick={() => open(best.slug)}><span className="truncate">{best.title}</span></button>
             <b className="shrink-0">{count(best.funnel.entries)} / {minimum}건</b>
@@ -65,12 +65,12 @@ function Actions({ data, rows, open }: { data: GrowthData; rows: Report[]; open:
     {(candidate || promote) && <p className={note}>단계별 분모가 각각 {minimum}건 이상이고 다른 게임보다 5%p 이상 낮은 항목 중 전환 격차가 큰 후보를 표시해요. 노출 확대는 완료 방문 {minimum}건 이상인 게임의 중앙값과 비교해요. 원인은 실험으로 확인해 주세요.</p>}
     {pending && <p className={cx(note, "flex flex-wrap items-center gap-2 border-t border-line pt-3")}>
       <span className="rounded-sm bg-warn-bg px-2 py-0.5 font-bold text-warn-fg">미연동</span>
-      <span>{pending.title}는 첫 연동 신호가 들어올 때까지 조회수만 반영하고 게임 전환율에서 제외해요.</span>
+      <span>{pending.title}는 첫 연동 신호가 들어올 때까지 조회수를 유지하고 게임 전환율에서 제외해요.</span>
     </p>}
   </Card>;
 }
 
-export function Overview({ data, rows, open }: { data: GrowthData; rows: Report[]; open: (slug: string) => void }) {
+export function Overview({ data, rows, open, table }: { table: GameTableState; data: GrowthData; rows: Report[]; open: (slug: string) => void }) {
   const [metric, setMetric] = useState<Metric | "visitors">("views");
   const all = useMemo(() => totalGame(rows), [rows]);
   const current = summarize(all, data);
@@ -96,6 +96,6 @@ export function Overview({ data, rows, open }: { data: GrowthData; rows: Report[
       첫날은 {kst(data.openedAt).slice(11)}부터 집계해요. {data.trackingSince ? "방문자와 전환은 " + kst(data.trackingSince).slice(5,16).replace("-", ".") + "부터 기록했어요." : "첫 방문이 들어오면 방문자와 전환 집계가 시작돼요."}
     </p>}
     <Actions data={data} rows={rows} open={open} />
-    <GameTable rows={rows} open={open} expired={data.from < data.identityFrom} />
+    <GameTable table={table} open={open} expired={data.from < data.identityFrom} />
   </>;
 }
