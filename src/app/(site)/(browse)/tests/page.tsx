@@ -8,7 +8,7 @@ import { getPublicApiOrigin } from "@/lib/api/client";
 import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
 import { testsPath } from "@/lib/site";
 import { isDurationSort } from "@/lib/test-duration";
-import { cx } from "@/lib/format";
+import { SortLink } from "./SortLink";
 
 export const metadata: Metadata = { title: "전체 테스트" };
 
@@ -58,10 +58,7 @@ async function TestsBody({ searchParams }: Pick<Props, "searchParams">) {
 
 function PageHead({ sort, category, count }: { sort: TestSort; category?: string; count: number }) {
   const tab = (s: TestSort, label: string) => (
-    <Link href={testsPath(s, category)} aria-current={sort === s ? "page" : undefined}
-      className={cx("whitespace-nowrap rounded-md px-2 py-1.5 text-body-s md:px-3", sort === s ? "bg-surface text-ink shadow-[0_1px_2px_rgb(28_43_69/0.08)]" : "text-ink-3 hover:text-ink")}>
-      {label}
-    </Link>
+    <SortLink href={testsPath(s, category)} active={sort === s}>{label}</SortLink>
   );
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 pb-4 pt-6 md:pb-6 md:pt-8">
