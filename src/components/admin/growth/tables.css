@@ -1,0 +1,44 @@
+.growth-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+  border-radius: 10px;
+}
+.growth-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: right;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.growth-table :is(th, td) {
+  padding: 13px 14px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-line);
+}
+.growth-table tr:last-child td, .growth-table tbody tr:last-child th { border-bottom: 0; }
+.growth-table thead th {
+  background: #f3f7fc;
+  color: var(--color-ink-2);
+  font-size: 13px;
+  font-weight: 700;
+  padding-block: 12px;
+}
+.growth-table tr :is(th, td):first-child { text-align: left; }
+.growth-table tbody th { font-weight: 700; background: white; }
+.growth-table tbody tr:hover :is(td, th) { background: #f8fbff; }
+.growth-table th button { display: inline-flex; align-items: center; gap: 5px; }
+.growth-table th button:hover, .growth-table thead th[aria-sort] { color: var(--color-brand-600); }
+.growth-pinned tr > th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--color-line);
+}
+@media (max-width: 640px) {
+  .growth-table :is(th, td) { padding: 12px 10px; font-size: 13px; }
+  .growth-table thead th { font-size: 12px; }
+}
