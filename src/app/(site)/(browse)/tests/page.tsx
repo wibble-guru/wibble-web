@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CategoryChips, TestGrid } from "@/components/HomeSections";
 import { ChipsSkeleton, PosterGridSkeleton } from "@/components/Skeletons";
 import { EmptyState } from "@/components/TestBits";
+import { getPublicApiOrigin } from "@/lib/api/client";
 import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
 import { testsPath } from "@/lib/site";
 import { isDurationSort } from "@/lib/test-duration";
@@ -20,8 +21,10 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 const toSort = (v: string | undefined): TestSort => (v === "popular" || isDurationSort(v) ? v : "new");
 
 export default function TestsPage({ searchParams }: Props) {
+  const artworkOrigin = getPublicApiOrigin();
   return (
     <div className="flex flex-col pt-1 md:pt-8">
+      {artworkOrigin && <link rel="preconnect" href={artworkOrigin} />}
       <Suspense fallback={<TestsSkeleton />}>
         <TestsBody searchParams={searchParams} />
       </Suspense>
@@ -47,7 +50,7 @@ async function TestsBody({ searchParams }: Pick<Props, "searchParams">) {
           <Link href="/tests" className="inline-flex rounded-lg bg-primary px-5 py-3 text-subtitle-s text-white">전체 테스트 보기</Link>
         </EmptyState>
       ) : (
-        <TestGrid tests={shown} />
+        <TestGrid tests={shown} catalog />
       )}
     </>
   );

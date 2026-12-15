@@ -119,12 +119,14 @@ function CategoryChip({ href, label, active }: { href: string; label: string; ac
 
 /* ---------- 목록 그리드 (전체 테스트·검색): 모바일 2열 → PC 4열 ---------- */
 
-export function TestGrid({ tests }: { tests: TestSummary[] }) {
+export function TestGrid({ tests, catalog = false }: { tests: TestSummary[]; catalog?: boolean }) {
+  const artworkOrigin = catalog ? getPublicApiOrigin() : undefined;
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
-      {tests.map((t) => (
+      {tests.map((t, i) => (
         <li key={t.slug}>
-          <TestPoster test={t} className="h-[300px] md:h-[330px]" sizes="(min-width: 768px) 288px, 50vw" />
+          <TestPoster test={t} artworkOrigin={artworkOrigin} eager={catalog && i < 4}
+            className="h-[300px] md:h-[330px]" sizes="(min-width: 768px) 288px, 50vw" />
         </li>
       ))}
     </ul>
