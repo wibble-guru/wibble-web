@@ -1,3 +1,5 @@
+import type { TestSort } from "./api/queries";
+
 export const SITE_NAME = "Wibble";
 export const SITE_DESCRIPTION = "게임으로 즐기는 유형 테스트";
 
@@ -6,6 +8,14 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3
 export function absoluteUrl(pathOrUrl: string) {
   if (/^https?:\/\//.test(pathOrUrl)) return pathOrUrl;
   return `${SITE_URL}${pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`}`;
+}
+
+/** 정렬 탭과 카테고리 칩이 같은 캐시 키를 쓰도록 기본 최신순은 URL에서 생략한다. */
+export function testsPath(sort: TestSort, category?: string) {
+  const params = new URLSearchParams();
+  if (category) params.set("category", category);
+  if (sort !== "new") params.set("sort", sort);
+  return params.size ? `/tests?${params}` : "/tests";
 }
 
 export const testPath = (slug: string) => `/t/${slug}`;

@@ -3,6 +3,7 @@ import { getPublicApiOrigin } from "@/lib/api/client";
 import { getCategories, getHomeRanking, type TestSort } from "@/lib/api/queries";
 import type { TestSummary } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
+import { testsPath } from "@/lib/site";
 import { bannerShades } from "@/lib/gradients";
 import { bannerArtwork, homeArtworkSource } from "@/lib/home-artwork";
 import { isArtworkPath, isBundledArtworkPath } from "@/lib/test-artwork";
@@ -94,18 +95,11 @@ export async function AllTimeTop() {
 
 export async function CategoryChips({ active, sort }: { active?: string; sort: TestSort }) {
   const categories = await getCategories();
-  const href = (category?: string) => {
-    const params = new URLSearchParams();
-    if (category) params.set("category", category);
-    if (sort !== "new") params.set("sort", sort);
-    const qs = params.toString();
-    return qs ? `/tests?${qs}` : "/tests";
-  };
   return (
     <nav aria-label="카테고리" className="flex flex-wrap gap-2">
-      <CategoryChip href={href()} label="전체" active={!active} />
+      <CategoryChip href={testsPath(sort)} label="전체" active={!active} />
       {categories.map((c) => (
-        <CategoryChip key={c.slug} href={href(c.slug)} label={c.name} active={active === c.slug} />
+        <CategoryChip key={c.slug} href={testsPath(sort, c.slug)} label={c.name} active={active === c.slug} />
       ))}
     </nav>
   );

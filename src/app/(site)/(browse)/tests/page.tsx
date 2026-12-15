@@ -5,10 +5,14 @@ import { CategoryChips, TestGrid } from "@/components/HomeSections";
 import { ChipsSkeleton, PosterGridSkeleton } from "@/components/Skeletons";
 import { EmptyState } from "@/components/TestBits";
 import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
+import { testsPath } from "@/lib/site";
 import { isDurationSort } from "@/lib/test-duration";
 import { cx } from "@/lib/format";
 
 export const metadata: Metadata = { title: "전체 테스트" };
+
+// 방문한 정렬·카테고리 조합만 클라이언트 라우터에서 5분간 재사용한다.
+export const unstable_dynamicStaleTime = 300;
 
 type Props = PageProps<"/tests">;
 
@@ -50,14 +54,8 @@ async function TestsBody({ searchParams }: Pick<Props, "searchParams">) {
 }
 
 function PageHead({ sort, category, count }: { sort: TestSort; category?: string; count: number }) {
-  const href = (s: TestSort) => {
-    const params = new URLSearchParams();
-    if (category) params.set("category", category);
-    params.set("sort", s);
-    return `/tests?${params}`;
-  };
   const tab = (s: TestSort, label: string) => (
-    <Link href={href(s)} aria-current={sort === s ? "page" : undefined}
+    <Link href={testsPath(s, category)} aria-current={sort === s ? "page" : undefined}
       className={cx("whitespace-nowrap rounded-md px-2 py-1.5 text-body-s md:px-3", sort === s ? "bg-surface text-ink shadow-[0_1px_2px_rgb(28_43_69/0.08)]" : "text-ink-3 hover:text-ink")}>
       {label}
     </Link>
