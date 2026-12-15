@@ -21,8 +21,21 @@ import { ApiCategorySchema, ApiTestPageSchema, ApiTestSchema, toCategory, toTest
 async function requirePreview() {
   // 입장 만료 시각은 사전 렌더링 이후 실제 요청 시점에 검사한다.
   await connection();
+  await checkPreviewCookie();
+}
+
+async function checkPreviewCookie() {
   if (!validPreviewSession((await cookies()).get(PREVIEW_COOKIE)?.value)) redirect("/access");
 }
+
+// 전체 테스트는 클릭 전에도 입장 쿠키와 만료 시각을 확인한다.
+// connection()은 사전 요청을 클릭 시점까지 미루므로 요청별 비공개 범위에서 검사한다.
+async function requireCatalogPreview() {
+  "use cache: private";
+  cacheLife({ stale: 300 });
+  await checkPreviewCookie();
+}
+
 export const cacheTags = {
   categories: "categories",
   tests: "tests",
@@ -43,7 +56,7 @@ const TESTS = "/api/psychology-tests";
 const SCAN_SIZE = 100;
 
 export async function getCategories() {
-  await requirePreview();
+  await requireCatalogPreview();
   return cachedGetCategories();
 }
 
@@ -56,7 +69,7 @@ async function cachedGetCategories() {
 }
 
 export async function getTests(query: TestListQuery = {}) {
-  await requirePreview();
+  await requireCatalogPreview();
   return cachedGetTests(query);
 }
 
