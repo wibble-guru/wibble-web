@@ -40,8 +40,7 @@ export function getKakao(): KakaoStatic | null {
   return kakao;
 }
 
-// 클릭 시점에 네트워크를 기다리면 새 창이 차단될 수 있다. SDK 로드 후 게임별로 한 번 준비한다.
-// 같은 코드로 여러 번 보내도 서버는 카카오 리소스 ID로 전송을 구분한다.
+// 클릭 시 네트워크를 기다리면 새 창이 차단될 수 있다. 다음 공유용 코드를 미리 준비한다.
 const codes = new Map<string, string | null>();
 export async function prepareKakaoCode(slug: string) {
   if (!process.env.NEXT_PUBLIC_KAKAO_JS_KEY || codes.has(slug)) return;
@@ -52,12 +51,15 @@ export async function prepareKakaoCode(slug: string) {
       body: JSON.stringify({ channel: "kakao" }),
     });
     if (response.status === 200) codes.set(slug, (await response.json()).shareCode);
+    else codes.delete(slug);
   } catch {
     codes.delete(slug);
   }
 }
 
-export function kakaoCallback(slug: string) {
+export function takeKakaoCode(slug: string) {
   const shareCode = codes.get(slug);
-  return shareCode ? { serverCallbackArgs: { shareCode } } : {};
+  if (shareCode) codes.delete(slug);
+  void prepareKakaoCode(slug);
+  return shareCode;
 }

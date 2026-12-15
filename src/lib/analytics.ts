@@ -1,0 +1,110 @@
+import type { Detail, EventKind } from "./game-events";
+
+type Identity = { visitorId: string; sessionId: string; created: number; last: number };
+type Context = { entryId: string; playId?: string; resultPath?: string };
+const uuid = /^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i;
+const storageKey = "wibble:audience:v1";
+const optOutKey = "wibble:no-analytics";
+const active = new Map<string, Context>();
+let memory: Identity | undefined;
+let disabled = false;
+
+export function browserOptOut() {
+  return typeof window !== "undefined" && (navigator.doNotTrack === "1"
+    || ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl === true));
+}
+
+export function optedOut() {
+  if (typeof window === "undefined" || browserOptOut()) return true;
+  try { return localStorage.getItem(optOutKey) === "1"; } catch { return disabled; }
+}
+
+export function setOptOut(value: boolean) {
+  disabled = value;
+  memory = undefined;
+  active.clear();
+  try {
+    localStorage.removeItem(storageKey);
+    if (value) localStorage.setItem(optOutKey, "1");
+    else localStorage.removeItem(optOutKey);
+  } catch { /* 저장 공간이 없는 경우 현재 탭에서만 적용한다. */ }
+}
+
+export function nextIdentity(previous: Identity | undefined, now: number): Identity {
+  const valid = (id: unknown) => typeof id === "string" && uuid.test(id);
+  if (!previous || !valid(previous.visitorId) || !valid(previous.sessionId)
+    || !Number.isFinite(previous.created) || !Number.isFinite(previous.last)
+    || now < previous.last || previous.last < previous.created || now - previous.created >= 90 * 86_400_000) {
+    return { visitorId: crypto.randomUUID(), sessionId: crypto.randomUUID(), created: now, last: now };
+  }
+  const sessionId = now - previous.last >= 30 * 60_000 ? crypto.randomUUID() : previous.sessionId;
+  return { visitorId: previous.visitorId, sessionId, created: previous.created, last: now };
+}
+
+function identity() {
+  let previous = memory;
+  try {
+    previous = JSON.parse(localStorage.getItem(storageKey) || "null") ?? undefined;
+  } catch { /* 브라우저 저장소를 사용할 수 없어도 게임은 그대로 실행한다. */ }
+  memory = nextIdentity(previous, Date.now());
+  try { localStorage.setItem(storageKey, JSON.stringify(memory)); } catch { /* 현재 탭에서만 사용 */ }
+  return memory;
+}
+
+// 같은 식별자로 한 번만 재시도한다. 수집 오류가 시작·공유·결과 이동을 막지 않는다.
+async function post(url: string, data: object) {
+  const body = JSON.stringify(data);
+  for (let attempt = 0; attempt < 2 && !optedOut(); attempt++) {
+    try {
+      const response = await fetch(url, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body,
+        keepalive: true, signal: AbortSignal.timeout?.(10_000),
+      });
+      if (response.status < 500) return;
+    } catch { /* 네트워크 단절 */ }
+  }
+}
+
+function uuidParam(key: string) {
+  const value = new URLSearchParams(window.location.search).get(key);
+  return value && uuid.test(value) ? value : undefined;
+}
+
+export function recordVisit(page: "SITE" | "DETAIL" | "RESULT", entryId: string, slug?: string) {
+  if (optedOut()) return;
+  const { visitorId, sessionId } = identity();
+  if (slug && (page === "DETAIL" || active.get(slug)?.resultPath !== location.pathname)) active.set(slug, { entryId });
+  const refCode = slug ? uuidParam("via") ?? uuidParam("shareCode") : undefined;
+  const device = window.matchMedia("(pointer: coarse)").matches || innerWidth < 768 ? "MOBILE" : "DESKTOP";
+  void post("/api/analytics/visits", { page, entryId, slug, visitorId, sessionId, refCode, device });
+}
+
+export function rememberResult(slug: string, path: string) {
+  const context = active.get(slug);
+  if (context) context.resultPath = path.split("?")[0];
+}
+
+export function reportEvent(slug: string, kind: EventKind, eventId: string, detail: Detail, entryId?: string) {
+  if (optedOut()) return;
+  if (entryId && (kind === "START" || kind === "READY")) active.set(slug, { entryId });
+  if (entryId && kind === "COMPLETE") active.set(slug, { entryId, playId: eventId });
+  if (kind !== "READY") identity();
+  void post("/api/tests/" + encodeURIComponent(slug) + "/events", { kind, eventId, entryId, ...detail });
+}
+
+export function reportShare(slug: string, kind: "SHARE" | "COPY" | "KAKAO", refCode?: string) {
+  const context = active.get(slug);
+  const id = kind === "KAKAO" && refCode ? refCode : crypto.randomUUID();
+  reportEvent(slug, kind, id, { refCode, playId: context?.playId, channel: kind === "SHARE" ? "INSTAGRAM" : undefined }, context?.entryId);
+}
+
+export function sharedUrl(url: string, code?: string, kakao = false) {
+  if (!code || optedOut()) return url;
+  const target = new URL(url);
+  target.searchParams.set(kakao ? "shareCode" : "via", code);
+  return target.href;
+}
+
+export function kakaoReferral() {
+  return optedOut() ? undefined : uuidParam("shareCode");
+}
