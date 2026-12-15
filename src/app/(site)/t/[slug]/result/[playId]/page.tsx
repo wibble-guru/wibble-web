@@ -72,7 +72,7 @@ async function ResultView({ params, searchParams }: Pick<Props, "params" | "sear
               <span className="md:hidden">친구에게 공유하기</span>
               <span className="hidden md:inline">결과를 친구에게 공유해 보세요</span>
             </h2>
-            <ShareButtons
+            <ShareButtons slug={test.slug}
               url={absoluteUrl(path)}
               title={`나는 ${result.title}!`}
               description={`${test.title} · 나랑 닮은 결과는?`}

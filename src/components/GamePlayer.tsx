@@ -1,5 +1,6 @@
 "use client";
 
+import { gameEvents, reportEvent } from "@/lib/game-events";
 import { useGameLaunch } from "./useGameLaunch";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
@@ -130,9 +131,11 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
 
   useEffect(() => {
     const gameOrigin = new URL(gameUrl, window.location.href).origin;
+    const record = gameEvents((kind, id) => reportEvent(slug, kind, id));
     function onMessage(event: MessageEvent) {
       const frame = iframeRef.current?.contentWindow;
       if (!frame || event.source !== frame || event.origin !== gameOrigin) return;
+      record(event.data);
       if (!isGameMessage(event.data)) return;
       if (event.data.type === "ready") {
         const init: HostMessage = { source: "psytest-host", type: "init", slug, theme, resultLink: true };

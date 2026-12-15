@@ -108,7 +108,7 @@ export async function apiGetOrNull<S extends z.ZodType>(path: string, schema: S,
 }
 
 /** 응답 본문이 없는 POST (방문·실행 기록 등). 2xx가 아니면 오류를 던진다. */
-export async function apiPost(path: string, body: unknown) {
-  const response = await request(path, { method: "POST", body });
+export async function apiPost(path: string, body: unknown, preview = false) {
+  const response = await request(path, { method: "POST", body, preview });
   if (!response.ok) throw new ApiRequestError(`API ${path}: HTTP ${response.status}`, path, response.status);
 }

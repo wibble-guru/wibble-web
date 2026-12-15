@@ -1,5 +1,6 @@
 "use client";
 
+import { reportEvent } from "@/lib/game-events";
 import Script from "next/script";
 import { useRef, useState } from "react";
 import { getKakao, KAKAO_SDK_INTEGRITY, KAKAO_SDK_SRC } from "@/lib/kakao";
@@ -7,6 +8,7 @@ import { cx } from "@/lib/format";
 import { InstagramIcon, KakaoIcon, LinkIcon } from "./icons";
 
 type Props = {
+  slug: string;
   /** 공유될 페이지의 절대 URL */
   url: string;
   title: string;
@@ -18,7 +20,7 @@ type Props = {
 };
 
 /** 카카오톡 · 인스타 스토리 · 링크 복사 */
-export function ShareButtons({ url, title, description, image, ctaLabel = "나도 테스트하기", align = "center" }: Props) {
+export function ShareButtons({ slug, url, title, description, image, ctaLabel = "나도 테스트하기", align = "center" }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -64,6 +66,7 @@ export function ShareButtons({ url, title, description, image, ctaLabel = "나�
       const file = new File([blob], `wibble.${extension}`, { type });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
+        reportEvent(slug, "SHARE");
         if (copied) flash("링크를 복사했어요. 스토리의 링크 스티커에 붙여넣어 주세요!");
         return;
       }
