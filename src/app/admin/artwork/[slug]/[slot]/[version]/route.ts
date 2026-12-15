@@ -8,5 +8,5 @@ export async function GET(_request: Request, { params }: RouteContext<"/admin/ar
 
   const { slug, slot, version } = await params;
   const path = artworkPath(slug, slot, version);
-  return serveArtwork(path && path.replace("/api/", "/api/admin/"), token);
+  return serveArtwork(path && path.replace("/api/", "/api/admin/"), { token });
 }

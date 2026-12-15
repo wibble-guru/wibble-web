@@ -5,6 +5,7 @@ import { ID_PATTERN } from "@/lib/ids";
 import { durationLabel } from "@/lib/test-duration";
 import { bundledArtwork, isArtworkPath } from "@/lib/test-artwork";
 import {
+  ArtworkWidthsSchema,
   BannerShadeColorSchema,
   HexColorSchema,
   ThumbnailColorSchema,
@@ -38,6 +39,8 @@ export const ApiTestSchema = z.object({
   thumbnailUrl: z.url().nullish().catch(null),
   cardImagePath: optionalText,
   bannerImagePath: optionalText,
+  cardImageWidths: ArtworkWidthsSchema,
+  bannerImageWidths: ArtworkWidthsSchema,
   bannerGradient: z.boolean().nullish().catch(null),
   cardGradient: z.boolean().nullish().catch(null),
   bannerShadeColor: BannerShadeColorSchema.nullish().catch(null),
@@ -112,6 +115,8 @@ export function toTestSummary(t: ApiTest): TestSummary {
     emoji: t.emoji ?? (horror ? null : (cats.map((c) => CATEGORY_LOOKS[c.slug]?.emoji).find(Boolean) ?? null)),
     thumbnailUrl: card ?? bundled?.card ?? null,
     bannerImageUrl: banner ?? bundled?.banner ?? null,
+    cardImageWidths: t.cardImageWidths,
+    bannerImageWidths: t.bannerImageWidths,
     bannerGradient: t.bannerGradient,
     cardGradient: t.cardGradient,
     bannerShadeColor: t.bannerShadeColor,

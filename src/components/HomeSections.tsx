@@ -18,7 +18,9 @@ function bannerFor(test: TestSummary, priority: boolean) {
   const uploaded = isArtworkPath(imageUrl, test.slug);
   // 공개 API만 브라우저에서 바로 읽는다. 내부 API 주소는 사이트 프록시 뒤에 둔다.
   const origin = getPublicApiOrigin();
-  const responsive = homeArtworkSource(origin, imageUrl, test.slug, "banner");
+  const usesCard = isArtworkPath(imageUrl, test.slug, "card");
+  const responsive = homeArtworkSource(origin, imageUrl, test.slug, usesCard ? "card" : "banner",
+    usesCard ? test.cardImageWidths : test.bannerImageWidths);
   const fallback = uploaded && origin
     ? `${origin}${imageUrl}${priority ? "?variant=home" : ""}`
     : imageUrl;
@@ -26,7 +28,7 @@ function bannerFor(test: TestSummary, priority: boolean) {
   return {
     test: { ...test, thumbnailUrl: responsive?.src ?? fallback, shadeColor: shades.shadeColor },
     // 번들 이미지는 입장 쿠키를 가지는 브라우저 요청으로 직접 불러온다.
-    unoptimized: uploaded || isBundledArtworkPath(imageUrl) || !!artwork.srcSet,
+    unoptimized: uploaded || isBundledArtworkPath(imageUrl) || !!artwork.srcSet || !!responsive,
     srcSet: artwork.srcSet ?? responsive?.srcSet,
     imageClassName: artwork.imageClassName,
     leftShade: shades.leftShade,
@@ -126,7 +128,7 @@ export function TestGrid({ tests, catalog = false }: { tests: TestSummary[]; cat
       {tests.map((t, i) => (
         <li key={t.slug}>
           <TestPoster test={t} artworkOrigin={artworkOrigin} eager={catalog && i < 4}
-            className="h-[300px] md:h-[330px]" sizes="(min-width: 768px) 288px, 50vw" />
+            className="h-[300px] md:h-[330px]" sizes="(min-width: 1248px) 288px, (min-width: 1200px) 276px, (min-width: 768px) calc((100vw - 96px) / 4), calc((100vw - 44px) / 2)" />
         </li>
       ))}
     </ul>
