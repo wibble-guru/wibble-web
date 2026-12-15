@@ -36,6 +36,7 @@ function Tabs({ pathname }: { pathname: string }) {
         return (
           <li key={t.href}>
             <Link href={t.href} aria-current={active ? "page" : undefined}
+              prefetch={pathname === "/" && t.href === "/tests" ? true : "auto"}
               className={cx("flex w-20 flex-col items-center gap-1 text-micro", active ? "text-primary" : "text-ink-3")}>
               {t.icon}
               {t.label}
