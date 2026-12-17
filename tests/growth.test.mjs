@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { channelRows, choiceLabel, duration, funnel, gameReports, growthCsv, kst, percent, preset, ratio,
+import { calendarDays, presetPeriod, restoredRange, channelRows, choiceLabel, duration, funnel, gameReports, growthCsv, kst, percent, preset, ratio,
   sortReports, stepCsv, stepSummary, totalGame, summarize, visitorCsv, visitorSeries } from "../src/lib/admin/dashboard.ts";
 import { opportunities, quadrants } from "../src/lib/admin/opportunities.ts";
 
@@ -100,4 +100,20 @@ test("파일에는 선택한 정렬과 필터를 반영하고 방문자 보존 �
   assert.ok(series.endsWith('"2026-12-16","12","4","8"'));
   const steps = stepSummary([{ step: 1, optionNo: 2, correct: false, reached: 3, timed: 3, elapsedMs: 1000, lastUnfinished: 2 }]);
   assert.ok(stepCsv(rows[1], data, steps).endsWith('"1000","3","2","2번 3건"'));
+});
+
+test("어제와 직접 설정 날짜를 복원하고 자정이 지나면 고정 날짜로 표시한다", () => {
+  const yesterday = presetPeriod("yesterday", "2027-01-01", first);
+  assert.deepEqual(yesterday, { from: "2026-12-31", to: "2026-12-31" });
+  assert.equal(restoredRange("yesterday", yesterday, "2027-01-01", first), "yesterday");
+  assert.equal(restoredRange("yesterday", yesterday, "2027-01-02", first), "custom");
+  assert.equal(restoredRange(undefined, yesterday, "2027-01-01", first), "custom");
+  assert.equal(restoredRange("30", { from: first, to: day }, day, first), "30");
+});
+
+test("월별 달력은 일요일부터 시작하고 윤년과 연말을 구분한다", () => {
+  assert.equal(calendarDays("2026-12")[2], "2026-12-01");
+  assert.equal(calendarDays("2026-12").at(-1), "2026-12-31");
+  assert.equal(calendarDays("2028-02").at(-1), "2028-02-29");
+  assert.equal(calendarDays("2026-02").length, 28);
 });
