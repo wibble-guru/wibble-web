@@ -1,5 +1,6 @@
 "use client";
 
+import { sendYearResponse } from "@/lib/year-feedback";
 import { gameEvents } from "@/lib/game-events";
 import { kakaoReferral, optedOut, recordVisit, rememberResult, reportEvent } from "@/lib/analytics";
 import { useGameLaunch } from "./useGameLaunch";
@@ -129,6 +130,7 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
   const playId = useRef<string | null>(null);
 
   const entryId = useRef<string | undefined>(undefined);
+  const finishedYearPlay = useRef<string | null>(null);
   const recorder = useRef<ReturnType<typeof gameEvents> | null>(null);
 
   // 이 iframe이 뜬 것 = 게임 한 판 실행. (처음부터를 누르면 key가 바뀌어 새로 마운트된다)
@@ -142,11 +144,33 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
 
   useEffect(() => {
     const gameOrigin = new URL(gameUrl, window.location.href).origin;
-    const record = recorder.current ??= gameEvents((kind, id, detail) =>
-      reportEvent(slug, kind, id, detail, entryId.current));
+    const record = recorder.current ??= gameEvents((kind, id, detail) => {
+      if (slug === "year-guess") {
+        if (kind === "START" || kind === "READY") finishedYearPlay.current = null;
+        if (kind === "COMPLETE") finishedYearPlay.current = id;
+      }
+      reportEvent(slug, kind, id, detail, entryId.current);
+    });
     function onMessage(event: MessageEvent) {
       const frame = iframeRef.current?.contentWindow;
       if (!frame || event.source !== frame || event.origin !== gameOrigin) return;
+      if (slug === "year-guess" && gameOrigin === "https://wibble-year-guess.vercel.app") {
+        if (event.data?.type === "year:model") {
+          void fetch("/api/year-guess", { signal: AbortSignal.timeout(5000) })
+            .then(res => res.ok ? res.json() : {}).catch(() => ({}))
+            .then(model => frame.postMessage({ type: "year:model", model, enabled: !optedOut() }, gameOrigin));
+          return;
+        }
+        if (event.data?.type === "year:feedback") {
+          const play = finishedYearPlay.current;
+          const nonce = event.data.nonce;
+          if (!play || typeof nonce !== "string" || nonce.length > 48) return;
+          void sendYearResponse(play, event.data.response, optedOut).then(status => {
+            frame.postMessage({ type: "year:receipt", nonce, status }, gameOrigin);
+          });
+          return;
+        }
+      }
       record(event.data);
       if (!isGameMessage(event.data)) return;
       if (event.data.type === "ready") {

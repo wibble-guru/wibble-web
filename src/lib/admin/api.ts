@@ -115,3 +115,17 @@ export const deleteCategory = (slug: string) => write("DELETE", `/psychology-cat
 export function getDashboard(period?: Period) {
   return readAdmin("/dashboard/growth", growthSchema, period);
 }
+
+const accuracy = z.object({
+  year: z.number(), samples: z.number(), exact: z.number(), one: z.number(), three: z.number(), error: z.number(),
+});
+
+export function getYearAccuracy() {
+  return readAdmin("/year-guess", z.object({
+    total: accuracy,
+    years: z.array(accuracy),
+    questions: z.array(z.object({
+      id: z.string(), samples: z.number(), groups: z.number(), separation: z.number().nullable(),
+    })),
+  }));
+}
