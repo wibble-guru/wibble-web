@@ -1,4 +1,5 @@
 import { ArrowLeft, ChevronDown, Download } from "lucide-react";
+import { YearAccuracy } from "./YearAccuracy";
 import { useState } from "react";
 import {
   choiceLabel, duration, formatCount as count, kst, labels, metrics, percent, ratio, series, stepCsv, stepSummary,
@@ -122,6 +123,7 @@ export function Detail({ data, game, rows, open }: Props & { rows: Report[]; ope
     </div>
     {game.pending && <p className="rounded-lg bg-warn-bg p-4 text-body-s text-warn-fg">
       기존 호스팅에서 게임 연동을 기다리고 있어요. 배포 후 첫 신호가 들어오면 자동으로 전환 분석이 시작돼요. 그 전의 조회수도 유지돼요.</p>}
+    {game.slug === "year-guess" && <YearAccuracy key={data.measuredAt} />}
     <Stats items={metrics.map(m => ({ label: labels[m], value: game.totals[m], prior: game.prior?.[m] }))}
       selected={metrics.indexOf(metric)} onSelect={i => setMetric(metrics[i])} />
     <div className={split}>
