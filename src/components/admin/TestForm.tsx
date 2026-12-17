@@ -163,7 +163,7 @@ export function TestForm({ test, categories }: Props) {
             </fieldset>
             <label className="inline-flex items-center gap-2 text-body-s">
               <input type="checkbox" name="featured" defaultChecked={test?.featured ?? false} className="accent-primary" />
-              홈 &quot;오늘의 테스트&quot; 배너에 올리기
+              추천으로 표시 (홈 배너는 공개일 기준 최신 5개)
             </label>
           </div>
         </Panel>

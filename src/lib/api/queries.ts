@@ -93,7 +93,7 @@ async function cachedFeaturedTests(phase: "initial" | "request") {
   "use cache";
   cacheTag(cacheTags.tests);
   try {
-    const tests = await fetchFeaturedTests();
+    const tests = await fetchTests({ sort: "latest", size: 5 });
     cacheLife("hours");
     return tests;
   } catch (error) {
@@ -104,13 +104,6 @@ async function cachedFeaturedTests(phase: "initial" | "request") {
     else cacheLife("seconds");
     return null;
   }
-}
-
-async function fetchFeaturedTests() {
-  const { items } = await apiGet(TESTS, ApiTestPageSchema, { sort: "latest", size: SCAN_SIZE, page: 0 });
-  // Use the latest tests when the catalog has no featured selection.
-  const featured = items.filter((test) => test.featured);
-  return (featured.length ? featured : items).slice(0, 5).map(toTestSummary);
 }
 
 /** new → 최신순, popular → 이번 주 인기, all-time → 누적 인기 */

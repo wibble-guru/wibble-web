@@ -74,7 +74,7 @@ function TestRow({ test }: { test: AdminTest }) {
           <Link href={`/admin/tests/${test.slug}`} className="text-subtitle-s hover:text-primary">{test.title}</Link>
           {test.status === "PUBLISHED" ? <Badge tone="on">공개</Badge> : <Badge tone="off">비공개</Badge>}
           {test.gameUrl ? <Badge tone="on">게임 연결됨</Badge> : <Badge tone="warn">게임 없음</Badge>}
-          {test.featured && <Badge tone="on">배너</Badge>}
+          {test.featured && <Badge tone="on">추천</Badge>}
           <Badge tone={time ? "on" : "off"}>{time ?? "시간 미정"}</Badge>
         </div>
         <p className="flex flex-wrap gap-x-3 text-caption text-ink-3">
