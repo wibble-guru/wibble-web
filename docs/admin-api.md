@@ -43,7 +43,7 @@ type TestInput = {
   durationMinutes: number | null;
   shareImageUrl: string | null;
   warnings: { emoji: string | null; label: string }[];
-  featured: boolean;          // 홈 "오늘의 테스트" 배너
+  featured: boolean;          // 추천 표시 여부 (홈 배너 선정과 무관)
 };
 
 // 공개 PsychologyTestResponse + 위 꾸밈 값 + status
