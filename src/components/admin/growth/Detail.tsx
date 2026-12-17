@@ -31,7 +31,7 @@ function Launch({ game, data }: Props) {
 }
 
 function stageLabel(slug: string, n: number) {
-  if (slug === "satoori-exam" || slug === "meme-second-half-2026") return n + "번 문항";
+  if (slug === "jeju-exam" || slug === "satoori-exam" || slug === "meme-second-half-2026") return n + "번 문항";
   if (slug === "protocol-zero") return n + "라운드";
   if (slug === "constellation-post-office") return ["주제 선택", "별 선택"][n-1] ?? n + "단계";
   if (slug === "new-year-2027") return ["소원패 선택", "복주머니 선택", "매듭 풀기"][n-1] ?? n + "단계";

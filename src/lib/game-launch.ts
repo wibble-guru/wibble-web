@@ -5,6 +5,7 @@ const games = new Map([
   ["https://wibble-velvet-tarot.vercel.app", "velvet-tarot"],
   ["https://wibble-constellation-post-office.vercel.app", "constellation-post-office"],
   ["https://wibble-satoori-exam.vercel.app", "satoori-exam"],
+  ["https://wibble-jeju-exam.vercel.app", "jeju-exam"],
   ["https://wibble-past-life-vending.vercel.app", "past-life-vending"],
   ["https://wibble-checkpoint-17.vercel.app", "checkpoint-17"],
   ["https://wibble-new-year-2027.vercel.app", "new-year-2027"],
