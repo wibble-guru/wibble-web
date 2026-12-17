@@ -47,19 +47,31 @@ export function ranking(games: Game[], period: Period, metric: Metric) {
     b.totals.views - a.totals.views || a.slug.localeCompare(b.slug));
 }
 
-export function series(game: Summary, period: Period, metric: Metric) {
+export function periodDays(period: Period) {
+  return 1 + (Date.parse(period.to) - Date.parse(period.from)) / DAY;
+}
+
+type ChartPeriod = Period & Partial<Pick<GrowthData, "priorFrom" | "priorTo">>;
+
+function dailySeries(period: ChartPeriod, value: (date: string) => number | null) {
+  const size = periodDays(period);
+  const from = period.priorFrom === undefined ? shift(period.from, -size) : period.priorFrom;
+  const count = from && period.priorTo ? periodDays({ from, to: period.priorTo }) : from ? size : 0;
+  return Array.from({ length: Math.max(size, count) }, (_, i) => {
+    const date = i < size ? shift(period.from, i) : null;
+    const prior = from && i < count ? shift(from, i) : null;
+    return { date, prior, current: date ? value(date) : null, previous: prior ? value(prior) : null };
+  });
+}
+
+export function series(game: Summary, period: ChartPeriod, metric: Metric) {
   const days = new Map(game.days.map(d => [d.date, d]));
   function value(date: string) {
     const n = days.get(date)?.[metric] ?? 0;
     if (metric === "views" || n || (game.since && date >= game.since)) return n;
     return null;
   }
-  const size = 1 + (Date.parse(period.to) - Date.parse(period.from)) / DAY;
-  return Array.from({ length: size }, (_, i) => {
-    const date = shift(period.from, i);
-    const prior = shift(date, -size);
-    return { date, prior, current: value(date), previous: value(prior) };
-  });
+  return dailySeries(period, value);
 }
 
 export function csvFile(rows: (string | number | null)[][]) {
@@ -118,6 +130,26 @@ export function rangeText({ from, to }: Period) {
   if (from === to) return start;
   const end = (from.slice(0,4) === to.slice(0,4) ? to.slice(5) : to).replaceAll("-", ".");
   return start + " – " + end;
+}
+
+// 두 응답에 포함된 자동 비교 기록을 제외하고 겹치는 날짜는 조회 기간에서 한 번만 가져온다.
+export function compareReports(current: GrowthData, comparison: GrowthData): GrowthData {
+  const selected = (day: string) => current.from <= day && day <= current.to;
+  const extra = (day: string) => !selected(day) && comparison.from <= day && day <= comparison.to;
+  const bySlug = new Map(comparison.games.map(game => [game.slug, game.days]));
+  return {
+    ...current,
+    priorFrom: comparison.from,
+    priorTo: comparison.to,
+    priorAudience: comparison.audience,
+    games: current.games.map(game => ({
+      ...game,
+      days: [...game.days.filter(d => selected(d.date)), ...(bySlug.get(game.slug) ?? []).filter(d => extra(d.date))]
+        .sort((a, b) => a.date.localeCompare(b.date)),
+    })),
+    funnels: [...current.funnels.filter(r => selected(r.day)), ...comparison.funnels.filter(r => extra(r.day))],
+    dailyVisitors: [...current.dailyVisitors.filter(r => selected(r.day)), ...comparison.dailyVisitors.filter(r => extra(r.day))],
+  };
 }
 
 export function priorPeriod(data: GrowthData): Period | undefined {
@@ -239,12 +271,7 @@ export function visitorSeries(data: GrowthData, key: "visitors" | "newVisitors" 
     const d = days.get(day);
     return d ? key === "returning" ? d.visitors - d.newVisitors : d[key] : 0;
   }
-  const size = 1 + (Date.parse(data.to) - Date.parse(data.from)) / DAY;
-  return Array.from({ length: size }, (_, i) => {
-    const date = shift(data.from, i);
-    const prior = shift(date, -size);
-    return { date, prior, current: value(date), previous: data.priorFrom ? value(prior) : null };
-  });
+  return dailySeries(data, value);
 }
 
 export function stepSummary(input: GrowthData["steps"]) {
@@ -307,7 +334,7 @@ export function visitorCsv(data: GrowthData) {
   const returning = visitorSeries(data, "returning");
   return csvFile([
     ["날짜(한국 시간)", "방문자 수", "신규 방문자", "재방문자"],
-    ...visitors.map((v,i) => [v.date, v.current, fresh[i].current, returning[i].current]),
+    ...visitors.slice(0, periodDays(data)).map((v,i) => [v.date!, v.current, fresh[i].current, returning[i].current]),
   ]);
 }
 

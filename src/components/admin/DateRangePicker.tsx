@@ -1,26 +1,27 @@
 import { CalendarDays, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useRef, useState } from "react";
-import { calendarDays, presets, rangeText, shift, type DashboardRange, type Period } from "@/lib/admin/dashboard";
+import { useId, useRef, useState } from "react";
+import { calendarDays, periodDays, rangeText, shift, type Period } from "@/lib/admin/dashboard";
 import { cx } from "@/lib/format";
-import { control, note, Segments } from "./growth/Shared";
+import { control, note } from "./growth/Shared";
 
 type Props = Period & {
-  range: DashboardRange;
+  comparison?: boolean;
+  custom: boolean;
   first: string;
   today: string;
-  apply: (range: DashboardRange, period?: Period) => void;
+  apply: (period: Period) => void;
 };
 
 const icon = "grid size-9 place-items-center rounded-full hover:bg-chip disabled:opacity-25";
 
-export function DateRangePicker({ range, first, today, from, to, apply }: Props) {
+export function DateRangePicker({ comparison, custom, first, today, from, to, apply }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState({ from, to });
   const [month, setMonth] = useState(to.slice(0, 7));
   const [choosingEnd, setChoosingEnd] = useState(false);
-  const custom = range === "custom";
+  const title = useId();
   const valid = first <= draft.from && draft.from <= draft.to && draft.to <= today;
-  const days = valid ? (Date.parse(draft.to) - Date.parse(draft.from)) / 86400000 + 1 : 0;
+  const days = valid ? periodDays(draft) : 0;
 
   function open() {
     setDraft({ from, to });
@@ -37,25 +38,23 @@ export function DateRangePicker({ range, first, today, from, to, apply }: Props)
   }
 
   return <>
-    <Segments<DashboardRange> label="조회 기간" items={presets.filter(([key]) => key !== "yesterday" || first < today)}
-      selected={range} change={key => apply(key)} />
     <button type="button" aria-haspopup="dialog" onClick={open}
       className={cx(control, "min-w-0 max-sm:gap-1 max-sm:px-1", custom && "border-primary text-brand-600")}>
       <CalendarDays size={16} />
-      <span className={custom ? "sr-only" : ""}>직접 설정</span>
+      <span className={custom ? "sr-only" : ""}>{comparison ? "비교 기간 직접 설정" : "직접 설정"}</span>
       {custom && rangeText({ from, to })}
       <ChevronDown size={14} />
     </button>
-    <dialog ref={dialog} aria-labelledby="growth-range"
+    <dialog ref={dialog} aria-labelledby={title}
       className="fixed inset-0 m-auto max-h-[92dvh] w-[calc(100%-24px)] max-w-[420px] overflow-auto rounded-2xl bg-white p-4 text-ink shadow-xl backdrop:bg-ink/35 sm:p-6">
       <form onSubmit={e => {
         e.preventDefault();
         if (!valid) return;
         dialog.current?.close();
-        apply("custom", draft);
+        apply(draft);
       }}>
         <div className="flex items-center justify-between">
-          <h2 className="text-title-3" id="growth-range">기간 설정</h2>
+          <h2 className="text-title-3" id={title}>{comparison ? "비교 기간 설정" : "조회 기간 설정"}</h2>
           <button type="button" className={icon} aria-label="기간 설정 닫기" onClick={() => dialog.current?.close()}><X size={18} /></button>
         </div>
         <p className={note}>{first}부터 오늘까지 · 한국 시간</p>
