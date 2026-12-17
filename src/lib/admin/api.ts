@@ -1,5 +1,5 @@
 import "server-only";
-import type { Period } from "./dashboard";
+import { compareReports, type Period } from "./dashboard";
 import { growthSchema } from "./growth-schema";
 import { z } from "zod";
 import { ApiConfigError, ApiContractError, ApiRequestError, parse, request } from "@/lib/api/client";
@@ -112,8 +112,13 @@ export const createCategory = (input: CategoryInput) => write("POST", "/psycholo
 export const updateCategory = (slug: string, input: CategoryInput) => write("PUT", `/psychology-categories/${slug}`, input);
 export const deleteCategory = (slug: string) => write("DELETE", `/psychology-categories/${slug}`);
 
-export function getDashboard(period?: Period) {
-  return readAdmin("/dashboard/growth", growthSchema, period);
+export async function getDashboard(period?: Period, comparison?: Period) {
+  const read = (dates?: Period) => readAdmin("/dashboard/growth", growthSchema, dates);
+  if (!comparison) return read(period);
+  const same = period?.from === comparison.from && period.to === comparison.to;
+  const current = read(period);
+  const [data, other] = await Promise.all([current, same ? current : read(comparison)]);
+  return compareReports(data, other);
 }
 
 const accuracy = z.object({

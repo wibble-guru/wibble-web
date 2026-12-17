@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calendarDays, presetPeriod, restoredRange, channelRows, choiceLabel, duration, funnel, gameReports, growthCsv, kst, percent, preset, ratio,
+import { compareReports, series, calendarDays, presetPeriod, restoredRange, channelRows, choiceLabel, duration, funnel, gameReports, growthCsv, kst, percent, preset, ratio,
   sortReports, stepCsv, stepSummary, totalGame, summarize, visitorCsv, visitorSeries } from "../src/lib/admin/dashboard.ts";
 import { opportunities, quadrants } from "../src/lib/admin/opportunities.ts";
 
@@ -116,4 +116,33 @@ test("월별 달력은 일요일부터 시작하고 윤년과 연말을 구분�
   assert.equal(calendarDays("2026-12").at(-1), "2026-12-31");
   assert.equal(calendarDays("2028-02").at(-1), "2028-02-29");
   assert.equal(calendarDays("2026-02").length, 28);
+});
+
+test("겹치는 비교 구간을 중복 합산하지 않고 긴 구간의 남은 날은 빈 값으로 그린다", () => {
+  const current = { ...data, dailyVisitors: [{ day, visitors: 4, newVisitors: 2 }] };
+  const comparison = { ...current, from: first, audience: { visitors: 9 },
+    dailyVisitors: [...current.dailyVisitors, { day: first, visitors: 7, newVisitors: 7 }] };
+  const report = compareReports(current, comparison);
+  const [row] = gameReports(report);
+  assert.equal(row.totals.views, 11);
+  assert.equal(row.prior.views, 101);
+  assert.equal(row.priorFunnel.details, 101);
+  assert.equal(report.priorAudience.visitors, 9);
+  assert.deepEqual(series(row, report, "views").map(p => [p.current, p.previous]), [[11, 90], [null, 11]]);
+  assert.deepEqual(visitorSeries(report, "visitors").map(p => [p.current, p.previous]), [[4, 7], [null, 4]]);
+  assert.equal(visitorCsv(report).split("\r\n").length, 2);
+});
+
+test("떨어진 비교 날짜를 기준으로 차트와 합계를 계산하고 자동 비교 기록은 제외한다", () => {
+  const later = "2026-12-20";
+  const other = { ...data, from: later, to: later, dailyVisitors: [], audience: null,
+    games: [{ slug: game, days: [count, { ...count, date: later, views: 33 }] }],
+    funnels: [entry, { ...entry, day: later, details: 44 }] };
+  const report = compareReports({ ...data, from: first, dailyVisitors: [] }, other);
+  const [row] = gameReports(report);
+  assert.equal(row.prior.views, 33);
+  assert.equal(row.priorFunnel.details, 44);
+  assert.equal(row.funnel.details, 101);
+  assert.deepEqual(series(row, report, "views").map(p => [p.prior, p.previous]), [[later, 33], [null, null]]);
+  assert.equal(report.priorAudience, null);
 });

@@ -69,7 +69,7 @@ export function Delta({ value, prior, rate = false }: { value: number | null; pr
     : prior ? percent(Math.abs(diff) / prior) : "+" + count(value);
   return <span className={cx("inline-flex items-center whitespace-nowrap text-label-s font-bold tabular-nums",
     !diff ? "text-ink-3" : diff > 0 ? "text-[#06775e]" : "text-[#ba4255]")}
-    title={"직전 기간 " + (rate ? percent(prior) : count(prior))}>
+    title={"비교 기간 " + (rate ? percent(prior) : count(prior))}>
     {diff !== 0 && <><span className="sr-only">{diff > 0 ? "증가 " : "감소 "}</span><Icon size={14} strokeWidth={2.5} /></>}
     {diff ? text : "변동 없음"}
   </span>;
