@@ -88,6 +88,38 @@ export function preset(today: string, opening: string, days: number): Period {
   return { from: from < opening ? opening : from, to: today };
 }
 
+export const presets = [["1", "오늘"], ["yesterday", "어제"], ["7", "7일"], ["30", "30일"], ["0", "전체"]] as const;
+export type DashboardRange = typeof presets[number][0] | "custom";
+
+export function presetPeriod(range: Exclude<DashboardRange, "custom">, today: string, first: string): Period {
+  if (range !== "yesterday") return preset(today, first, Number(range));
+  const yesterday = shift(today, -1);
+  return { from: yesterday, to: yesterday };
+}
+
+// 공유한 날짜가 자정 이후에도 고정되도록 현재 날짜와 일치하는 프리셋만 표시한다.
+export function restoredRange(hint: unknown, period: Period, today: string, first: string): DashboardRange {
+  const key = presets.find(([id]) => id === hint)?.[0];
+  if (!key) return "custom";
+  const expected = presetPeriod(key, today, first);
+  return expected.from === period.from && expected.to === period.to ? key : "custom";
+}
+
+export function calendarDays(month: string) {
+  const start = month + "-01";
+  const offset = new Date(start).getUTCDay();
+  const last = new Date(Date.parse(start) + 31 * DAY);
+  last.setUTCDate(0);
+  return Array.from({ length: offset + last.getUTCDate() }, (_, i) => i < offset ? "" : shift(start, i - offset));
+}
+
+export function rangeText({ from, to }: Period) {
+  const start = from.replaceAll("-", ".");
+  if (from === to) return start;
+  const end = (from.slice(0,4) === to.slice(0,4) ? to.slice(5) : to).replaceAll("-", ".");
+  return start + " – " + end;
+}
+
 export function priorPeriod(data: GrowthData): Period | undefined {
   return data.priorFrom && data.priorTo ? { from: data.priorFrom, to: data.priorTo } : undefined;
 }
