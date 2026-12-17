@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { CircleHelp, Download, RefreshCw, X } from "lucide-react";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { loadDashboard } from "@/app/admin/(panel)/dashboard/actions";
@@ -48,8 +49,8 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
   data: GrowthData; initialRange: DashboardRange; initialComparison?: Period; invalidPeriod?: boolean;
 }) {
   const [data, setData] = useState(initial);
-  const [tab, setTab] = useState<Tab>("overview");
-  const [slug, setSlug] = useState("");
+  const slug = useSearchParams().get("game") ?? "";
+  const [tab, setTab] = useState<Tab>(slug ? "content" : "overview");
   const [range, setRange] = useState(initialRange);
   const [comparison, setComparison] = useState<Period | null>(initialComparison ?? null);
   const prior = priorPeriod(data);
@@ -100,7 +101,10 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
   }
   function navigate(next: Tab, game = "") {
     setTab(next);
-    setSlug(game);
+    const url = new URL(window.location.href);
+    if (game) url.searchParams.set("game", game);
+    else url.searchParams.delete("game");
+    window.history.replaceState(null, "", url);
     heading.current?.scrollIntoView({ block: "start" });
     heading.current?.focus({ preventScroll: true });
   }
