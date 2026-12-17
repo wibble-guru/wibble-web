@@ -15,4 +15,12 @@ export const checkpointSharePreview = {
   description: "전쟁 23일째, 마지막 대피로가 닫히기까지 두 시간. 당신은 누구를 통과시키겠습니까?",
 } as const;
 
-export const sharePreviews = [satooriSharePreview, checkpointSharePreview] as const;
+export const jejuSharePreview = {
+  gamePath: "/t/jeju-exam",
+  gatePath: "/access/jeju-exam",
+  imagePath: "/artwork/jeju-exam/share.jpg",
+  title: "사투리 고사 - 제주도편",
+  description: "감저와 지슬, 어느 쪽이 감자일까요? 제주어 열 문제에 도전해 보세요.",
+} as const;
+
+export const sharePreviews = [jejuSharePreview, satooriSharePreview, checkpointSharePreview] as const;
