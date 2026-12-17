@@ -65,5 +65,15 @@
     320,
     508,
     660
+  ],
+  "/artwork/year-guess/banner.webp": [
+    640,
+    1200,
+    1920
+  ],
+  "/artwork/year-guess/poster.webp": [
+    320,
+    508,
+    768
   ]
 }

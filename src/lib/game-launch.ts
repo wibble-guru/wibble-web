@@ -9,6 +9,7 @@ const games = new Map([
   ["https://wibble-past-life-vending.vercel.app", "past-life-vending"],
   ["https://wibble-checkpoint-17.vercel.app", "checkpoint-17"],
   ["https://wibble-new-year-2027.vercel.app", "new-year-2027"],
+  ["https://wibble-year-guess.vercel.app", "year-guess"],
 ]);
 
 export function launchSlug(origin: string) {

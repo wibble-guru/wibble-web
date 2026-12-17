@@ -1,6 +1,6 @@
 import { ID_PATTERN, isValidId } from "@/lib/ids";
 
-const bundledArtworks = ["jeju-exam", "satoori-exam", "past-life-vending", "checkpoint-17", "new-year-2027"].map((slug) => ({
+const bundledArtworks = ["jeju-exam", "satoori-exam", "past-life-vending", "checkpoint-17", "new-year-2027", "year-guess"].map((slug) => ({
   slug,
   card: `/artwork/${slug}/poster.webp`,
   banner: `/artwork/${slug}/banner.webp`,

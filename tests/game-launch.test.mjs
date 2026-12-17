@@ -20,6 +20,8 @@ test("등록된 운영 주소만 자신의 실행권을 받을 수 있다", () =
   assert.equal(launchSlug("https://wibble-checkpoint-17.vercel.app.example.org"), undefined);
   assert.equal(launchSlug("https://wibble-new-year-2027.vercel.app"), "new-year-2027");
   assert.equal(launchSlug("https://wibble-new-year-2027.vercel.app.example.org"), undefined);
+  assert.equal(launchSlug("https://wibble-year-guess.vercel.app"), "year-guess");
+  assert.equal(launchSlug("https://wibble-year-guess.vercel.app.example.org"), undefined);
   for (const origin of ["http://wibble-store.vercel.app", "https://wibble-store.vercel.app.example.org", "null", ""]) {
     assert.equal(launchSlug(origin), undefined);
   }
