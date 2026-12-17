@@ -15,4 +15,12 @@ export const checkpointSharePreview = {
   description: "전쟁 23일째, 마지막 대피로가 닫히기까지 두 시간. 당신은 누구를 통과시키겠습니까?",
 } as const;
 
-export const sharePreviews = [satooriSharePreview, checkpointSharePreview] as const;
+export const yearGuessSharePreview = {
+  gamePath: "/t/year-guess",
+  gatePath: "/access/year-guess",
+  imagePath: "/artwork/year-guess/share.jpg",
+  title: "너 몇 년생인지 알겠다!",
+  description: "학교에서 따라 부르던 노래부터 친구들과 하던 게임까지, 추억만으로 네가 몇 년생인지 맞혀 볼게!",
+} as const;
+
+export const sharePreviews = [satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;

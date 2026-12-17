@@ -31,6 +31,7 @@ const HOME_ARTWORK = new Map<string, {
   ["satoori-exam", { shadeColor: "#301b10", bannerImageClassName: "object-[78%_center] md:object-center" }],
   ["checkpoint-17", { shadeColor: "#101c28", bannerImageClassName: "object-[56%_center] md:object-center" }],
   ["new-year-2027", { shadeColor: "#07152e", bannerImageClassName: "object-[64%_center] md:object-center" }],
+  ["year-guess", { shadeColor: "#39152d", bannerImageClassName: "object-[75%_center] md:object-center" }],
   ["midnight-store", {
     shadeColor: "#0b1b1e",
     bannerImageClassName: "object-[82%_center] md:object-[center_30%]",
