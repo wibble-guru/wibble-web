@@ -31,4 +31,12 @@ export const jejuSharePreview = {
   description: "감저와 지슬, 어느 쪽이 감자일까요? 제주어 열 문제에 도전해 보세요.",
 } as const;
 
-export const sharePreviews = [jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
+export const loveGemSharePreview = {
+  gamePath: "/t/love-gem",
+  gatePath: "/access/love-gem",
+  imagePath: "/artwork/love-gem/share.jpg",
+  title: "내 사랑의 원석 찾기",
+  description: "사랑에 빠진 나는 어떤 빛을 낼까? 열두 번의 선택으로 나의 원석과 잘 어울리는 원석을 찾아보세요.",
+} as const;
+
+export const sharePreviews = [loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
