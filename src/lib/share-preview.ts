@@ -39,4 +39,12 @@ export const loveGemSharePreview = {
   description: "사랑에 빠진 나는 어떤 빛을 낼까? 열두 번의 선택으로 나의 원석과 잘 어울리는 원석을 찾아보세요.",
 } as const;
 
-export const sharePreviews = [loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
+export const lifeShopSharePreview = {
+  gamePath: "/t/life-shop",
+  gatePath: "/access/life-shop",
+  imagePath: "/artwork/life-shop/share.jpg",
+  title: "인생 상점",
+  description: "100억 원으로 어떤 인생을 살래요? 스무 번의 선택을 마치면 나만의 인생 포스터와 영수증이 나와요.",
+} as const;
+
+export const sharePreviews = [lifeShopSharePreview, loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
