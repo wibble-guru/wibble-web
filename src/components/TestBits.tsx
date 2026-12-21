@@ -2,8 +2,9 @@ import { CardArtwork } from "./CardArtwork";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { TestSummary, ThumbnailColor, Warning } from "@/lib/api/schemas";
-import { cx, formatPlayCount } from "@/lib/format";
-import { ChevronRightIcon, PlayIcon } from "./icons";
+import { cx, formatCompactCount } from "@/lib/format";
+import { Eye } from "lucide-react";
+import { ChevronRightIcon } from "./icons";
 import { TestLink } from "./TestLink";
 
 export const THUMB_BG: Record<ThumbnailColor, string> = {
@@ -63,18 +64,14 @@ export function WarningChips({ warnings }: { warnings: Warning[] }) {
   );
 }
 
-/** 집계된 시작 기록이 있을 때만 누적 플레이 수를 표시한다. */
-export function PlayCount({ count, poster = false }: { count: number; poster?: boolean }) {
+/** 집계된 조회 기록이 있을 때만 누적 조회수를 표시한다. */
+export function ViewCount({ count, poster = false }: { count: number; poster?: boolean }) {
   if (count <= 0) return null;
   return (
     <span className={cx("inline-flex items-center gap-1 text-caption tabular-nums", poster ? "leading-4 text-white/70" : "text-ink-3")}>
-      {poster ? (
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
-          <path d="M2.5 1.5 10 6l-7.5 4.5Z" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinejoin="round" />
-        </svg>
-      ) : <PlayIcon />}
-      <span className="sr-only">누적 플레이 {count.toLocaleString("ko-KR")}회</span>
-      <span aria-hidden="true">{formatPlayCount(count)}</span>
+      <Eye size={14} aria-hidden="true" />
+      <span className="sr-only">누적 조회수 {count.toLocaleString("ko-KR")}회</span>
+      <span aria-hidden="true">{formatCompactCount(count)}</span>
     </span>
   );
 }
@@ -115,13 +112,13 @@ export function TestThumb({ test, emojiSize, className, sizes = "200px", badges 
 /** 모바일 슬라이드 카드(136px, 썸네일 4:5)의 썸네일 세로 중심 — 슬라이드 버튼 위치 */
 export const RAIL_THUMB_CENTER = (136 * 5) / 4 / 2;
 
-/** 세로형 카드 (썸네일 4:5 + 제목 + 참여 수) */
+/** 세로형 카드 (썸네일 4:5 + 제목 + 조회수) */
 export function TestCard({ test, emojiSize = 56, sizes }: { test: TestSummary; emojiSize?: number; sizes?: string }) {
   return (
     <TestLink slug={test.slug} className="group flex flex-col gap-2 rounded-lg outline-offset-4">
       <TestThumb test={test} emojiSize={emojiSize} badges sizes={sizes} className="aspect-[4/5] w-full transition-transform group-active:scale-[0.98]" />
       <p className="line-clamp-2 text-subtitle-s">{test.title}</p>
-      <PlayCount count={test.playCount} />
+      <ViewCount count={test.viewCount} />
     </TestLink>
   );
 }
@@ -138,7 +135,7 @@ export function RankRow({ test, rank, tone = "surface" }: { test: TestSummary; r
           <span className="truncate text-subtitle-s">{test.title}</span>
           {isHorror(test) && <HorrorBadge compact />}
         </span>
-        <PlayCount count={test.playCount} />
+        <ViewCount count={test.viewCount} />
       </span>
       <ChevronRightIcon size={18} className="text-ink-3" />
     </TestLink>
