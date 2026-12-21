@@ -26,14 +26,12 @@ export function shadeFor(test: TestSummary) {
   return SHADE[test.thumbnailColor ?? "sky"];
 }
 
-export const genreLine = (test: TestSummary) => [...test.genres, test.durationLabel].filter(Boolean).join(" · ");
-
 const shadeStyle = (test: TestSummary) => ({ "--shade": shadeFor(test) }) as CSSProperties;
 
 /**
  * 포스터 카드 (Figma 99 컴포넌트 / Top poster).
  * 이미지 썸네일이 있으면 이미지, 없으면 파스텔 바탕 + 이모지. 아래쪽은 같은 계열 진한 색으로 어두워지고
- * 그 위에 테스트별 제목 글꼴 + 장르 줄과 누적 조회수를 얹는다. 높이는 className으로 정한다.
+ * 그 위에 테스트 제목과 누적 조회수를 얹는다. 높이는 className으로 정한다.
  */
 export function TestPoster({ test, sizes, className, artworkOrigin, eager, preview }: {
   test: TestSummary;
@@ -44,7 +42,6 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
   preview?: boolean;
 }) {
   const horror = isHorror(test);
-  const genre = genreLine(test);
   const showGradient = test.cardGradient ?? true;
   return (
     <TestLink slug={test.slug} style={shadeStyle(test)}
@@ -75,7 +72,6 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
         <span className="poster-title line-clamp-2 whitespace-pre-line" style={titleFontStyle(test.titleFont)}>
           {test.posterTitle ?? test.title}
         </span>
-        {genre && <span className="text-label-s text-white/80">{genre}</span>}
         <ViewCount count={test.viewCount} poster />
       </span>
       <TestBadges test={test} />
@@ -105,7 +101,6 @@ export function HeroSlide({ test, priority, unoptimized, srcSet, imageClassName,
   imageClassName?: string;
   leftShade?: string;
 }) {
-  const genre = genreLine(test);
   const sizes = "(min-width: 1248px) 1200px, (min-width: 1200px) 1152px, (min-width: 768px) calc(100vw - 48px), calc(100vw - 32px)";
   const image = test.thumbnailUrl ? getImageProps({
     src: test.thumbnailUrl,
@@ -139,7 +134,6 @@ export function HeroSlide({ test, priority, unoptimized, srcSet, imageClassName,
         <span className="hero-title line-clamp-2 whitespace-pre-line" style={titleFontStyle(test.titleFont)}>
           {test.posterTitle ?? test.title}
         </span>
-        {genre && <span className="text-caption text-white/80 md:text-body">{genre}</span>}
       </span>
       <span className="absolute bottom-4 right-4 inline-flex h-10 items-center rounded-lg bg-white px-5 text-subtitle-s text-brand-600 md:bottom-8 md:right-8 md:h-auto md:px-8 md:py-3 md:text-subtitle">
         시작하기
