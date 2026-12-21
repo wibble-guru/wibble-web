@@ -18,7 +18,7 @@ export const unstable_dynamicStaleTime = 300;
 type Props = PageProps<"/tests">;
 
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-const toSort = (v: string | undefined): TestSort => (v === "new" || isDurationSort(v) ? v : DEFAULT_TEST_SORT);
+const toSort = (v: string | undefined): TestSort => (v === "popular" || isDurationSort(v) ? v : DEFAULT_TEST_SORT);
 
 export default function TestsPage({ searchParams }: Props) {
   const artworkOrigin = getPublicApiOrigin();

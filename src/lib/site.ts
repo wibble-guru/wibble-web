@@ -10,7 +10,7 @@ export function absoluteUrl(pathOrUrl: string) {
   return `${SITE_URL}${pathOrUrl.startsWith("/") ? pathOrUrl : `/${pathOrUrl}`}`;
 }
 
-export const DEFAULT_TEST_SORT = "popular";
+export const DEFAULT_TEST_SORT = "new";
 
 /** 정렬 탭과 카테고리 칩이 같은 캐시 키를 쓰도록 기본 정렬은 URL에서 생략한다. */
 export function testsPath(sort: TestSort, category?: string) {
