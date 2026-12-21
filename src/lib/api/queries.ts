@@ -117,7 +117,7 @@ const SORT_PARAMS: Record<TestSort, { sort: string; period?: string }> = {
 
 async function cachedGetTests(query: TestListQuery = {}) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag(cacheTags.tests);
   const sort = SORT_PARAMS[query.sort ?? DEFAULT_TEST_SORT];
   const items = await collectCatalog((page) =>
@@ -131,7 +131,7 @@ async function cachedHomeRanking(query: HomeRankingQuery) {
   cacheTag(cacheTags.tests);
   try {
     const tests = await fetchTests({ ...SORT_PARAMS[query.sort], size: query.limit });
-    cacheLife("hours");
+    cacheLife("minutes");
     return tests;
   } catch (error) {
     if (!(error instanceof ApiRequestError || error instanceof ApiContractError)) throw error;
@@ -169,7 +169,7 @@ export async function getTest(slug: string) {
 
 async function cachedGetTest(slug: string) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag(cacheTags.test(slug));
   if (!isValidId(slug)) return null;
   const test = await apiGetOrNull(`${TESTS}/${slug}`, ApiTestSchema);
@@ -183,7 +183,7 @@ export async function getRecommendations(slug: string, limit = 4) {
 
 async function cachedGetRecommendations(slug: string, limit = 4) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("minutes");
   cacheTag(cacheTags.test(slug), cacheTags.tests);
   if (!isValidId(slug)) return [];
   // 서버에 추천 API가 없어 최신 목록에서 같은 카테고리를 먼저 고른다

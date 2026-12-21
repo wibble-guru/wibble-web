@@ -6,7 +6,7 @@ import { cx } from "@/lib/format";
 import { bannerGradientEnabled } from "@/lib/home-artwork";
 import { CardArtwork } from "./CardArtwork";
 import { titleFontStyle } from "@/lib/title-fonts";
-import { TestBadges, THUMB_BG, isHorror } from "./TestBits";
+import { PlayCount, TestBadges, THUMB_BG, isHorror } from "./TestBits";
 import { TestLink } from "./TestLink";
 
 /** 썸네일 색마다 같은 계열의 진한 그림자 색 (흰 글씨 5:1 이상) */
@@ -33,7 +33,7 @@ const shadeStyle = (test: TestSummary) => ({ "--shade": shadeFor(test) }) as CSS
 /**
  * 포스터 카드 (Figma 99 컴포넌트 / Top poster).
  * 이미지 썸네일이 있으면 이미지, 없으면 파스텔 바탕 + 이모지. 아래쪽은 같은 계열 진한 색으로 어두워지고
- * 그 위에 테스트별 제목 글꼴 + 장르 줄을 얹는다. 높이는 className으로 정한다.
+ * 그 위에 테스트별 제목 글꼴 + 장르 줄과 누적 플레이 수를 얹는다. 높이는 className으로 정한다.
  */
 export function TestPoster({ test, sizes, className, artworkOrigin, eager, preview }: {
   test: TestSummary;
@@ -76,6 +76,7 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
           {test.posterTitle ?? test.title}
         </span>
         {genre && <span className="text-label-s text-white/80">{genre}</span>}
+        <PlayCount count={test.playCount} poster />
       </span>
       <TestBadges test={test} />
     </TestLink>
