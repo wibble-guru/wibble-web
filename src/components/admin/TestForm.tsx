@@ -44,6 +44,7 @@ function previewOf(form: FormData, categories: AdminCategory[]): TestSummary & {
     thumbnailColor: color || "sky",
     theme: picked.includes("horror") ? "horror" : "default",
     playCount: 0,
+    viewCount: 0,
     isNew: false,
     categories: selectedCategories.map((c) => c.slug),
     posterTitle: String(form.get("posterTitle") ?? "").replace(/\r\n/g, "\n").trim() || null,

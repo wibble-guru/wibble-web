@@ -59,6 +59,7 @@ export const ApiTestSchema = z.object({
   warnings: z.array(WarningSchema).nullish().catch(null),
   featured: z.boolean().nullish().catch(null),
   playCount: z.number().int().nonnegative().nullish().catch(null),
+  viewCount: z.number().int().nonnegative().nullish().catch(null),
 });
 
 export const ApiTestPageSchema = z.object({
@@ -123,6 +124,7 @@ export function toTestSummary(t: ApiTest): TestSummary {
     thumbnailColor: t.thumbnailColor ?? colorFor(t.slug),
     theme: horror ? "horror" : "default",
     playCount: t.playCount ?? 0,
+    viewCount: t.viewCount ?? 0,
     isNew: isRecent(t.publishedAt),
     categories: cats.map((c) => c.slug),
     durationLabel: durationLabel(t.durationMinutes),

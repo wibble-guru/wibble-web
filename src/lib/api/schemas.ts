@@ -49,6 +49,7 @@ export const TestSummarySchema = z.object({
   thumbnailColor: ThumbnailColorSchema.nullish().catch(null),
   theme: ThemeSchema.default("default").catch("default"),
   playCount: z.number().int().nonnegative().default(0).catch(0),
+  viewCount: z.number().int().nonnegative().default(0).catch(0),
   isNew: z.boolean().default(false).catch(false),
   categories: z.array(z.string()).default([]).catch([]),
   durationLabel: optionalText,
