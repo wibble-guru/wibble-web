@@ -1,6 +1,6 @@
 import { getRecommendations } from "@/lib/api/queries";
 import type { TestDetail } from "@/lib/api/schemas";
-import { formatCount } from "@/lib/format";
+import { formatPlayCount } from "@/lib/format";
 import { absoluteUrl, testPath } from "@/lib/site";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { PlayIcon } from "./icons";
@@ -28,7 +28,7 @@ export function TestInfo({ test }: { test: TestDetail }) {
       {(test.playCount > 0 || test.durationLabel) && (
         <p className="flex items-center gap-1 text-label text-ink-3">
           <PlayIcon />
-          {[test.playCount > 0 && `${formatCount(test.playCount)}명 참여`, test.durationLabel].filter(Boolean).join(" · ")}
+          {[test.playCount > 0 && `${formatPlayCount(test.playCount)}회 플레이`, test.durationLabel].filter(Boolean).join(" · ")}
         </p>
       )}
       {horror && <WarningChips warnings={test.warnings} />}
