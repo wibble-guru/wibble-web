@@ -101,6 +101,7 @@ export function HeroSlide({ test, priority, unoptimized, srcSet, imageClassName,
   imageClassName?: string;
   leftShade?: string;
 }) {
+  const details = [...test.genres, test.durationLabel].filter(Boolean).join(" · ");
   const sizes = "(min-width: 1248px) 1200px, (min-width: 1200px) 1152px, (min-width: 768px) calc(100vw - 48px), calc(100vw - 32px)";
   const image = test.thumbnailUrl ? getImageProps({
     src: test.thumbnailUrl,
@@ -134,6 +135,7 @@ export function HeroSlide({ test, priority, unoptimized, srcSet, imageClassName,
         <span className="hero-title line-clamp-2 whitespace-pre-line" style={titleFontStyle(test.titleFont)}>
           {test.posterTitle ?? test.title}
         </span>
+        {details && <span className="text-caption text-white/80 md:text-body">{details}</span>}
       </span>
       <span className="absolute bottom-4 right-4 inline-flex h-10 items-center rounded-lg bg-white px-5 text-subtitle-s text-brand-600 md:bottom-8 md:right-8 md:h-auto md:px-8 md:py-3 md:text-subtitle">
         시작하기
