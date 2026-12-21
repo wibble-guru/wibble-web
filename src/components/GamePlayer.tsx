@@ -35,7 +35,10 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
   const fullscreen = useFullscreen(stageRef);
   const recordStart = usePlayTracking(slug);
 
-  const canPlay = gameUrl !== null;
+  // A post view must not start a WebGL context, request a ticket or count a play.
+  const [opened, setOpened] = useState<string | null>(null);
+  const waiting = slug === "heads-down" && gameUrl !== null && opened !== gameUrl;
+  const canPlay = gameUrl !== null && !waiting;
 
   const restart = () => setRunId((n) => n + 1);
 
@@ -75,6 +78,18 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
           horror ? "bg-horror" : "bg-brand-100",
         )}
       >
+        {waiting && (
+          <div className="absolute inset-0 grid place-content-center justify-items-center gap-5 bg-[#101a1b] px-6 text-center text-[#ece8d9]"
+            style={{ backgroundImage: "radial-gradient(ellipse at 30% 15%, #293b3b, transparent 70%)" }}>
+            <span className="text-sm tracking-[0.22em] opacity-75">2학년 3반 · 종례</span>
+            <h2 className="max-w-md text-balance font-serif text-3xl font-bold leading-snug">{title}</h2>
+            <p className="text-sm opacity-80">약 14~20분 · 이어폰과 가로 화면을 권장해요</p>
+            <button type="button" onClick={() => setOpened(gameUrl)}
+              className="mt-3 min-h-12 rounded-full bg-[#ece8d9] px-8 font-bold text-[#101a1b] hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-4">
+              테스트 시작
+            </button>
+          </div>
+        )}
         {/* 게임이 그려지기 전까지 보이는 안내. iframe이 위를 덮으므로 따로 숨길 필요가 없다. */}
         {canPlay && (
           <div aria-hidden className={cx("absolute inset-0 grid place-items-center text-label", horror ? "text-mist-3" : "text-ink-3")}>
