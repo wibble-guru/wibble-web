@@ -2,8 +2,8 @@ import { CardArtwork } from "./CardArtwork";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { TestSummary, ThumbnailColor, Warning } from "@/lib/api/schemas";
-import { cx, formatCompactCount } from "@/lib/format";
-import { Eye } from "lucide-react";
+import { cx } from "@/lib/format";
+import { ViewCount } from "./ViewCount";
 import { ChevronRightIcon } from "./icons";
 import { TestLink } from "./TestLink";
 
@@ -64,18 +64,6 @@ export function WarningChips({ warnings }: { warnings: Warning[] }) {
   );
 }
 
-/** 집계된 조회 기록이 있을 때만 누적 조회수를 표시한다. */
-export function ViewCount({ count, poster = false }: { count: number; poster?: boolean }) {
-  if (count <= 0) return null;
-  return (
-    <span className={cx("inline-flex items-center gap-1 text-caption tabular-nums", poster ? "leading-4 text-white/70" : "text-ink-3")}>
-      <Eye size={14} aria-hidden="true" />
-      <span className="sr-only">누적 조회수 {count.toLocaleString("ko-KR")}회</span>
-      <span aria-hidden="true">{formatCompactCount(count)}</span>
-    </span>
-  );
-}
-
 /* ---------- 썸네일 ---------- */
 
 type ThumbProps = {
@@ -118,7 +106,7 @@ export function TestCard({ test, emojiSize = 56, sizes }: { test: TestSummary; e
     <TestLink slug={test.slug} className="group flex flex-col gap-2 rounded-lg outline-offset-4">
       <TestThumb test={test} emojiSize={emojiSize} badges sizes={sizes} className="aspect-[4/5] w-full transition-transform group-active:scale-[0.98]" />
       <p className="line-clamp-2 text-subtitle-s">{test.title}</p>
-      <ViewCount count={test.viewCount} />
+      <ViewCount slug={test.slug} count={test.viewCount} />
     </TestLink>
   );
 }
@@ -135,7 +123,7 @@ export function RankRow({ test, rank, tone = "surface" }: { test: TestSummary; r
           <span className="truncate text-subtitle-s">{test.title}</span>
           {isHorror(test) && <HorrorBadge compact />}
         </span>
-        <ViewCount count={test.viewCount} />
+        <ViewCount slug={test.slug} count={test.viewCount} />
       </span>
       <ChevronRightIcon size={18} className="text-ink-3" />
     </TestLink>
