@@ -1,5 +1,6 @@
 "use client";
 
+import { refreshViews } from "@/lib/live-views";
 import { sendYearResponse } from "@/lib/year-feedback";
 import { gameEvents } from "@/lib/game-events";
 import { kakaoReferral, optedOut, recordVisit, rememberResult, reportEvent } from "@/lib/analytics";
@@ -9,6 +10,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import type { Theme } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { isGameMessage, type HostMessage } from "@/lib/game-bridge";
+import { testPath } from "@/lib/site";
 import { sharedResultPath } from "@/lib/shared-result";
 import { MaximizeIcon, MinimizeIcon, RestartIcon } from "./icons";
 
@@ -242,6 +244,8 @@ function postEvent(slug: string, event: "views" | "starts", body: Record<string,
       if (response.status === 404 && event === "views" && body.shareCode) {
         return postEvent(slug, event, { entryId: body.entryId });
       }
+      // 방문 기록 도중 목록으로 돌아갔다면 이전 조회 응답을 교체한다.
+      if (response.ok && event === "views") void refreshViews();
       return response.ok;
     })
     .catch(() => false);
@@ -266,7 +270,15 @@ function usePlayTracking(slug: string) {
 
   useEffect(() => {
     ensureVisit();
-  }, [ensureVisit]);
+    return () => {
+      // Next가 숨겨 둔 플레이어를 다시 보여도 목록에서 재진입하면 새 방문이다.
+      // 같은 화면의 효과 재실행과 결과에서 다시 하기는 한 방문으로 유지한다.
+      const path = testPath(slug);
+      if (location.pathname !== path && !location.pathname.startsWith(path + "/result/")) {
+        visit.current = null;
+      }
+    };
+  }, [ensureVisit, slug]);
 
   return useCallback(() => {
     const { entryId, recorded } = ensureVisit();

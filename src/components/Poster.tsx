@@ -6,7 +6,8 @@ import { cx } from "@/lib/format";
 import { bannerGradientEnabled } from "@/lib/home-artwork";
 import { CardArtwork } from "./CardArtwork";
 import { titleFontStyle } from "@/lib/title-fonts";
-import { ViewCount, TestBadges, THUMB_BG, isHorror } from "./TestBits";
+import { ViewCount } from "./ViewCount";
+import { TestBadges, THUMB_BG, isHorror } from "./TestBits";
 import { TestLink } from "./TestLink";
 
 /** 썸네일 색마다 같은 계열의 진한 그림자 색 (흰 글씨 5:1 이상) */
@@ -72,7 +73,7 @@ export function TestPoster({ test, sizes, className, artworkOrigin, eager, previ
         <span className="poster-title line-clamp-2 whitespace-pre-line" style={titleFontStyle(test.titleFont)}>
           {test.posterTitle ?? test.title}
         </span>
-        <ViewCount count={test.viewCount} poster />
+        <ViewCount slug={test.slug} count={test.viewCount} poster />
       </span>
       <TestBadges test={test} />
     </TestLink>
