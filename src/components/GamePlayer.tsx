@@ -12,7 +12,7 @@ import { cx } from "@/lib/format";
 import { isGameMessage, type HostMessage } from "@/lib/game-bridge";
 import { testPath } from "@/lib/site";
 import { readResultContent, sharedResultPath } from "@/lib/shared-result";
-import { launchSlug } from "@/lib/game-launch";
+import { launchSlug, reloadOnReturn } from "@/lib/game-launch";
 import { GameShareDialog, type SharedGameResult } from "./GameShareDialog";
 import { MaximizeIcon, MinimizeIcon, RestartIcon } from "./icons";
 
@@ -70,9 +70,8 @@ export function GamePlayer({ slug, title, gameUrl, theme, shareImage }: Props) {
       setRunId((n) => n + 1);
     }
     return () => {
-      // 감각고사는 목록에 머무는 동안 숨겨진 프레임의 실행권 대기 시간이 끝날 수 있다.
       // 재방문할 때만 새 실행권과 기록을 받는다. 다른 게임은 기존 진행 상황을 유지한다.
-      if (slug === "first-bite-exam" && location.pathname !== testPath(slug)) restartOnShow.current = true;
+      if (reloadOnReturn(slug) && location.pathname !== testPath(slug)) restartOnShow.current = true;
     };
   }, [slug]);
 
@@ -244,7 +243,7 @@ function GameFrame({ slug, title, gameUrl, theme, shareImage, onStart, onResult 
       <iframe
         ref={iframeRef}
         src={gameUrl}
-        loading={slug === "first-bite-exam" ? "lazy" : undefined}
+        loading={reloadOnReturn(slug) ? "lazy" : undefined}
         title={`${title} 게임`}
         allow="autoplay; fullscreen; clipboard-write; web-share"
         className="absolute inset-0 size-full border-0"
