@@ -1,6 +1,7 @@
 import { getRecommendations } from "@/lib/api/queries";
 import type { TestDetail } from "@/lib/api/schemas";
 import { formatCompactCount } from "@/lib/format";
+import { sharePreviewFor, sharePreviewImage } from "@/lib/share-preview";
 import { absoluteUrl, testPath } from "@/lib/site";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { PlayIcon } from "./icons";
@@ -9,6 +10,8 @@ import { SlideRail } from "./SlideRail";
 import { HorrorBadge, RAIL_THUMB_CENTER, RankRow, TestCard, TestThumb, WarningChips, isHorror } from "./TestBits";
 
 export function shareImageFor(test: TestDetail, override?: string | null) {
+  const preview = sharePreviewFor(test.slug);
+  if (!override && preview) return sharePreviewImage(preview);
   const source = override ?? test.shareImageUrl ?? test.thumbnailUrl ?? "/opengraph-image.jpg";
   const url = absoluteUrl(source);
   return isArtworkPath(source) ? { url } : { url, width: 1200, height: 630 };
@@ -17,6 +20,7 @@ export function shareImageFor(test: TestDetail, override?: string | null) {
 /** 테스트 소개 + 공유 */
 export function TestInfo({ test }: { test: TestDetail }) {
   const horror = isHorror(test);
+  const share = sharePreviewFor(test.slug) ?? test;
   return (
     <section className="flex flex-col gap-4 rounded-xl bg-surface p-6 md:p-8">
       <TestThumb test={test} emojiSize={44} sizes="88px" className="size-[72px] rounded-xl md:size-[88px]" />
@@ -37,8 +41,8 @@ export function TestInfo({ test }: { test: TestDetail }) {
       <ShareButtons slug={test.slug}
         align="start"
         url={absoluteUrl(testPath(test.slug))}
-        title={test.title}
-        description={test.description || "나도 해볼까?"}
+        title={share.title}
+        description={share.description || "나도 해볼까?"}
         image={shareImageFor(test)}
       />
     </section>
