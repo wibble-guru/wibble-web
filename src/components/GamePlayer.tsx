@@ -56,18 +56,22 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
     stageRef.current?.querySelector("iframe")?.focus();
   };
 
-  // Next가 떠난 페이지를 <Activity>로 숨겨 두었다가 그대로 되살리므로, 결과를 보낸 iframe은
-  // "결과 페이지로 이동하는 중…"에 멈춘 채 돌아온다. 다시 보일 때(레이아웃 이펙트가 다시 붙을 때)
-  // 끝난 판이면 그리기 전에 새 판으로 바꾼다. 게임 도중에 떠났다 오면 진행 상황은 그대로 둔다.
-  const finished = useRef(false);
+  // 결과 페이지에서 돌아오면 숨겨 두었던 이전 판 대신 새 판을 그린다.
+  const restartOnShow = useRef(false);
   const markFinished = useCallback(() => {
-    finished.current = true;
+    restartOnShow.current = true;
   }, []);
   useLayoutEffect(() => {
-    if (!finished.current) return;
-    finished.current = false;
-    setRunId((n) => n + 1);
-  }, []);
+    if (restartOnShow.current) {
+      restartOnShow.current = false;
+      setRunId((n) => n + 1);
+    }
+    return () => {
+      // 감각고사는 목록에 머무는 동안 숨겨진 프레임의 실행권 대기 시간이 끝날 수 있다.
+      // 재방문할 때만 새 실행권과 기록을 받는다. 다른 게임은 기존 진행 상황을 유지한다.
+      if (slug === "first-bite-exam" && location.pathname !== testPath(slug)) restartOnShow.current = true;
+    };
+  }, [slug]);
 
   return (
     <div className="flex flex-col gap-3">
@@ -222,6 +226,7 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
     <iframe
       ref={iframeRef}
       src={gameUrl}
+      loading={slug === "first-bite-exam" ? "lazy" : undefined}
       title={`${title} 게임`}
       allow="autoplay; fullscreen; clipboard-write; web-share"
       className="absolute inset-0 size-full border-0"
