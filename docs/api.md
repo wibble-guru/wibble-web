@@ -118,3 +118,11 @@ parent.postMessage({
 - iframe 허용: `Content-Security-Policy: frame-ancestors https://<사이트 도메인>` (`X-Frame-Options`는 빼 주세요)
 - 게임 화면은 모바일 세로 화면과 PC 16:9(전체화면 포함) 모두에서 보기 좋게 반응형으로 만들어 주세요
 - 공포 테스트는 사이트가 시작 전에 경고를 띄우므로, 게임은 바로 시작해도 됩니다
+
+## 테스트 링크 미리보기
+
+입장 전에 공개할 테스트는 `src/share-previews/{slug}.json`에 `title`, `description`, `alt`를, `public/artwork/{slug}/share.jpg`에 1200×630 JPEG를 함께 추가합니다. `pnpm dev`와 `pnpm build`가 문구와 이미지 규격을 확인하고 이미지 내용에서 캐시 버전을 만듭니다. 실행 중 수정했다면 `pnpm artwork:generate`로 갱신하세요.
+
+- 등록한 테스트와 결과 링크는 입장 화면에서도 같은 테스트의 Open Graph와 X 카드를 제공합니다. 개인 결과 쿼리는 공개 메타데이터에 넣지 않습니다. 입장 후에는 원래 공유 주소로 돌아갑니다.
+- 테스트 소개의 공유 버튼도 같은 문구와 이미지를 사용합니다. 결과 공유 버튼에는 해당 판의 결과 문구를 유지합니다.
+- 등록하지 않은 테스트는 기존 입장 절차와 API 공유 정보가 적용됩니다. 홈 배너와 세로 포스터는 입장 전 공개 대상에 포함하지 않습니다.
