@@ -35,6 +35,7 @@ type Props = {
  */
 export function GamePlayer({ slug, title, gameUrl, theme, shareImage }: Props) {
   const horror = theme === "horror";
+  const compactExit = slug === "iq-test" || slug === "common-sense-quiz";
   const stageRef = useRef<HTMLDivElement>(null);
   const [runId, setRunId] = useState(0);
   const fullscreen = useFullscreen(stageRef);
@@ -117,10 +118,10 @@ export function GamePlayer({ slug, title, gameUrl, theme, shareImage }: Props) {
           <button type="button" onClick={fullscreen.exit} aria-label="전체화면 나가기" title="전체화면 나가기"
             className={cx(
               "absolute inline-flex h-10 items-center rounded-lg bg-ink/80 text-label-l font-bold text-white backdrop-blur hover:bg-ink",
-              // IQ 테스트는 오른쪽 상단에서 타이머와 문항 목록을 조작한다.
-              slug === "iq-test" ? "right-3 top-3 w-10 justify-center" : "right-6 top-6 gap-1.5 pl-4 pr-[18px]",
+              // 퀴즈 상단의 진행 표시와 결과 공유 버튼을 가리지 않는다.
+              compactExit ? "right-3 top-3 w-10 justify-center" : "right-6 top-6 gap-1.5 pl-4 pr-[18px]",
             )}>
-            <MinimizeIcon size={18} />{slug !== "iq-test" && "전체화면 나가기"}
+            <MinimizeIcon size={18} />{!compactExit && "전체화면 나가기"}
           </button>
         )}
       </div>
@@ -130,10 +131,12 @@ export function GamePlayer({ slug, title, gameUrl, theme, shareImage }: Props) {
           {fullscreen.supported && "전체화면에서는 ESC를 눌러 나올 수 있어요"}
         </p>
         <div className="flex gap-2">
-          <button type="button" onClick={restart} disabled={!canPlay}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-50 pl-4 pr-[18px] text-label-l font-bold text-brand-600 hover:bg-brand-100 disabled:opacity-40">
-            <RestartIcon size={18} /> 처음부터
-          </button>
+          {slug !== "common-sense-quiz" && (
+            <button type="button" onClick={restart} disabled={!canPlay}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-brand-50 pl-4 pr-[18px] text-label-l font-bold text-brand-600 hover:bg-brand-100 disabled:opacity-40">
+              <RestartIcon size={18} /> 처음부터
+            </button>
+          )}
           {fullscreen.supported && (
             <button type="button" onClick={enterFullscreen} disabled={!canPlay}
               className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-primary pl-4 pr-[18px] text-label-l font-bold text-white hover:bg-brand-600 disabled:opacity-40">
