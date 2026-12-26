@@ -15,12 +15,14 @@ type Props = {
   description: string;
   /** 공유용 이미지 절대 URL과 알려진 원본 크기 */
   image: { url: string; width?: number; height?: number };
+  /** 게임이 직접 그린 성적표는 스토리 파일로만 사용한다. */
+  storyImage?: Blob;
   ctaLabel?: string;
   align?: "center" | "start";
 };
 
 /** 카카오톡 · 인스타 스토리 · 링크 복사 */
-export function ShareButtons({ slug, url, title, description, image, ctaLabel = "나도 테스트하기", align = "center" }: Props) {
+export function ShareButtons({ slug, url, title, description, image, storyImage, ctaLabel = "나도 테스트하기", align = "center" }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -64,9 +66,12 @@ export function ShareButtons({ slug, url, title, description, image, ctaLabel = 
     const code = crypto.randomUUID();
     const copied = await copyLink(code);
     try {
-      const response = await fetch(image.url);
-      if (!response.ok) throw new Error(String(response.status));
-      const blob = await response.blob();
+      let blob = storyImage;
+      if (!blob) {
+        const response = await fetch(image.url);
+        if (!response.ok) throw new Error(String(response.status));
+        blob = await response.blob();
+      }
       const type = blob.type || "image/png";
       const extension = type === "image/webp" ? "webp" : type === "image/jpeg" ? "jpg" : "png";
       const file = new File([blob], `wibble.${extension}`, { type });

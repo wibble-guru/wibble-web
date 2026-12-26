@@ -84,6 +84,8 @@ Content-Type: application/json
 
 성적표 화면에서 직접 공유하는 게임은 `init.resultLink`를 확인한 뒤 `{ source: "psytest-game", type: "result-link", requestId, resultId, result? }`로 공유 주소를 요청할 수 있습니다. 사이트는 `{ source: "psytest-host", type: "result-link", requestId, url }`로 결과 주소를 보내고, 현재 게임 화면을 유지합니다. `requestId`는 요청과 응답을 대조하는 ID입니다.
 
+첫끼 특급 감각고사는 성적표에서 `{ source: "psytest-game", type: "share-result", resultId, result, storyImage? }`를 보내면 이동 없이 카카오톡, 인스타 스토리, 링크 복사가 열립니다. 공유 주소는 호스트가 현재 판의 ID와 결과로 만듭니다. `storyImage`는 2 MiB 이하의 PNG Blob이며 기기 공유용으로만 씁니다. 게임이 직접 공유 이벤트를 중복 전송하지 않습니다.
+
 사이트는 `gameUrl`과 같은 origin에서, 해당 iframe이 보낸 메시지만 받습니다.
 
 결과는 서버에 저장하지 않습니다. `result`를 받으면 이번 판의 `playId`(실행 기록 `starts`에 보낸 UUID, "처음부터"마다 새로 발급)를 공유용 id로 써서 아래 주소로 이동합니다. 결과 페이지는 이 쿼리만으로 그려집니다.
