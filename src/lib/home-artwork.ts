@@ -32,7 +32,7 @@ const HOME_ARTWORK = new Map<string, {
   ["jeju-exam", { shadeColor: "#073b46", bannerImageClassName: "object-[69%_center] md:object-center" }],
   ["checkpoint-17", { shadeColor: "#101c28", bannerImageClassName: "object-[56%_center] md:object-center" }],
   ["new-year-2027", { shadeColor: "#07152e", bannerImageClassName: "object-[64%_center] md:object-center" }],
-  ["fortune-cookie", { shadeColor: "#733719", bannerImageClassName: "object-[75%_center] md:object-center" }],
+  ["fortune-cookie", { shadeColor: "#733719", bannerImageClassName: "object-[82%_center] md:object-center" }],
   ["life-shop", { shadeColor: "#521633", bannerImageClassName: "object-[75%_center] md:object-center" }],
   ["love-gem", { shadeColor: "#151532", bannerImageClassName: "object-[75%_center] md:object-center" }],
   ["year-guess", { shadeColor: "#39152d", bannerImageClassName: "object-[75%_center] md:object-center" }],
