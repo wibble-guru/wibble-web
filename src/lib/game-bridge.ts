@@ -7,6 +7,7 @@ import type { Theme } from "@/lib/api/schemas";
  *   game -> host  { source: "psytest-game", type: "ready" }            (init을 받을 때까지 반복 전송)
  *   host -> game  { source: "psytest-host", type: "init", slug, theme, resultLink: true }
  *   game -> host  { source: "psytest-game", type: "result", resultId, result? } (init에서 받은 origin으로만 전송)
+ *   game -> host  { source: "psytest-game", type: "share-result", resultId, result?, storyImage? } (게임을 유지하고 공유창만 연다)
  *   game -> host  { source: "psytest-game", type: "result-link", requestId, resultId, result? }
  *   host -> game  { source: "psytest-host", type: "result-link", requestId, url } (페이지 이동 없이 공유 주소만 반환)
  *
@@ -16,6 +17,7 @@ import type { Theme } from "@/lib/api/schemas";
 export type GameMessage =
   | { source: "psytest-game"; type: "ready" }
   | { source: "psytest-game"; type: "result"; resultId: string; result?: unknown }
+  | { source: "psytest-game"; type: "share-result"; resultId: string; result?: unknown; storyImage?: unknown }
   | { source: "psytest-game"; type: "result-link"; requestId: string; resultId: string; result?: unknown };
 
 export type HostMessage =
@@ -28,5 +30,5 @@ export function isGameMessage(data: unknown): data is GameMessage {
   if (msg.source !== "psytest-game") return false;
   if (msg.type === "ready") return true;
   if (!isValidId(msg.resultId)) return false;
-  return msg.type === "result" || (msg.type === "result-link" && isValidId(msg.requestId));
+  return msg.type === "result" || msg.type === "share-result" || (msg.type === "result-link" && isValidId(msg.requestId));
 }

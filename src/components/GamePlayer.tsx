@@ -11,7 +11,9 @@ import type { Theme } from "@/lib/api/schemas";
 import { cx } from "@/lib/format";
 import { isGameMessage, type HostMessage } from "@/lib/game-bridge";
 import { testPath } from "@/lib/site";
-import { sharedResultPath } from "@/lib/shared-result";
+import { readResultContent, sharedResultPath } from "@/lib/shared-result";
+import { launchSlug } from "@/lib/game-launch";
+import { GameShareDialog, type SharedGameResult } from "./GameShareDialog";
 import { MaximizeIcon, MinimizeIcon, RestartIcon } from "./icons";
 
 type Props = {
@@ -20,6 +22,7 @@ type Props = {
   /** 아직 게임이 배포되지 않았으면 null → 준비 중 안내 */
   gameUrl: string | null;
   theme: Theme;
+  shareImage: { url: string; width?: number; height?: number };
 };
 
 /**
@@ -30,7 +33,7 @@ type Props = {
  * - 결과를 보낸 판은 이 화면으로 돌아오면(다시하기·뒤로 가기) 새로 시작
  * - 화면이 열리면 방문, 게임을 띄우면(처음부터 포함) 실행을 Wibble API에 기록
  */
-export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
+export function GamePlayer({ slug, title, gameUrl, theme, shareImage }: Props) {
   const horror = theme === "horror";
   const stageRef = useRef<HTMLDivElement>(null);
   const [runId, setRunId] = useState(0);
@@ -102,7 +105,7 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
             게임을 불러오는 중…
           </div>
         )}
-        {canPlay && <GameFrame key={slug + ":" + runId} slug={slug} title={title} gameUrl={gameUrl} theme={theme} onStart={recordStart} onResult={markFinished} />}
+        {canPlay && <GameFrame key={slug + ":" + runId} slug={slug} title={title} gameUrl={gameUrl} theme={theme} shareImage={shareImage} onStart={recordStart} onResult={markFinished} />}
         {gameUrl === null && (
           <div className={cx("absolute inset-0 grid place-content-center gap-2 px-6 text-center", horror ? "text-mist-3" : "text-ink-2")}>
             <span aria-hidden className="text-[48px] leading-none">🛠️</span>
@@ -144,8 +147,9 @@ export function GamePlayer({ slug, title, gameUrl, theme }: Props) {
 
 type FrameProps = Omit<Props, "gameUrl"> & { gameUrl: string; onStart: () => { playId: string; entryId: string }; onResult: () => void };
 
-function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProps) {
+function GameFrame({ slug, title, gameUrl, theme, shareImage, onStart, onResult }: FrameProps) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const [share, setShare] = useState<SharedGameResult | null>(null);
   useGameLaunch(iframeRef, new URL(gameUrl).origin);
   const router = useRouter();
   const playId = useRef<string | null>(null);
@@ -200,6 +204,19 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
       } else {
         const id = playId.current ?? crypto.randomUUID();
         const path = sharedResultPath(slug, id, event.data.resultId, event.data.result);
+        if (event.data.type === "share-result") {
+          if (slug !== "first-bite-exam" || launchSlug(gameOrigin) !== slug) return;
+          const content = readResultContent(event.data.result);
+          const poster = event.data.storyImage;
+          setShare({
+            url: new URL(path, window.location.origin).href,
+            title: content.title ?? title,
+            description: content.intro ?? title,
+            storyImage: poster instanceof Blob && poster.type === "image/png" && poster.size > 0 && poster.size <= 2 * 1024 * 1024
+              ? poster : undefined,
+          });
+          return;
+        }
         if (event.data.type === "result-link") {
           const reply: HostMessage = {
             source: "psytest-host", type: "result-link", requestId: event.data.requestId,
@@ -220,17 +237,20 @@ function GameFrame({ slug, title, gameUrl, theme, onStart, onResult }: FrameProp
     }
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [gameUrl, onResult, router, slug, theme]);
+  }, [gameUrl, onResult, router, slug, theme, title]);
 
   return (
-    <iframe
-      ref={iframeRef}
-      src={gameUrl}
-      loading={slug === "first-bite-exam" ? "lazy" : undefined}
-      title={`${title} 게임`}
-      allow="autoplay; fullscreen; clipboard-write; web-share"
-      className="absolute inset-0 size-full border-0"
-    />
+    <>
+      <iframe
+        ref={iframeRef}
+        src={gameUrl}
+        loading={slug === "first-bite-exam" ? "lazy" : undefined}
+        title={`${title} 게임`}
+        allow="autoplay; fullscreen; clipboard-write; web-share"
+        className="absolute inset-0 size-full border-0"
+      />
+      {share && <GameShareDialog slug={slug} result={share} image={shareImage} onClose={() => setShare(null)} />}
+    </>
   );
 }
 

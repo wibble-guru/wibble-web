@@ -47,6 +47,10 @@ export function GamePreview({ gameUrl, slug, theme }: { gameUrl: string; slug: s
         greeted = true;
       } else {
         const { resultId, result } = event.data;
+        if (event.data.type === "share-result") {
+          setLog((l) => [...l, `결과 공유 메뉴 요청: ${resultId}`]);
+          return;
+        }
         if (event.data.type === "result-link") {
           const path = sharedResultPath(slug, previewPlayId, resultId, result);
           const reply: HostMessage = {
