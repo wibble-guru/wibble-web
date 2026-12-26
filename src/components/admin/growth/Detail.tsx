@@ -2,7 +2,7 @@ import { ArrowLeft, ChevronDown, Download } from "lucide-react";
 import { YearAccuracy } from "./YearAccuracy";
 import { useState } from "react";
 import {
-  choiceLabel, duration, formatCount as count, kst, labels, metrics, percent, ratio, series, stepCsv, stepSummary,
+  choiceLabel, duration, firstBiteLabel, formatCount as count, kst, labels, metrics, percent, ratio, series, stepCsv, stepSummary,
   type Metric, type Report,
 } from "@/lib/admin/dashboard";
 import type { GrowthData } from "@/lib/admin/growth-schema";
@@ -32,10 +32,7 @@ function Launch({ game, data }: Props) {
 }
 
 function stageLabel(slug: string, n: number) {
-  if (slug === "first-bite-exam") {
-    const subject = Math.min(3, Math.floor((n - 1) / 3));
-    return ["비율 감각", "한계 감각", "순발력", "박자 감각"][subject] + " " + (n - subject * 3) + "라운드";
-  }
+  if (slug === "first-bite-exam") return firstBiteLabel(n);
   if (slug === "jeju-exam" || slug === "satoori-exam" || slug === "meme-second-half-2026" || slug === "fortune-cookie" || slug === "life-shop" || slug === "love-gem" || slug === "year-guess") return n + "번 문항";
   if (slug === "protocol-zero") return n + "라운드";
   if (slug === "constellation-post-office") return ["주제 선택", "별 선택"][n-1] ?? n + "단계";
