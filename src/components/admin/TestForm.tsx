@@ -242,7 +242,7 @@ export function TestForm({ test, categories }: Props) {
               style={{ "--shade": shades.shadeColor ?? bannerDefault } as CSSProperties}>
               {/* eslint-disable-next-line @next/next/no-img-element -- 로컬 파일과 관리자 인증이 필요한 이미지는 브라우저가 직접 읽는다 */}
               <img src={bannerPreview} alt="홈 배너 이미지" className={cx("size-full object-cover", artwork.imageClassName)} />
-              {bannerGradient.enabled && <BannerGradient leftShade={shades.leftShade} />}
+              {bannerGradient.enabled && <BannerGradient leftShade={shades.leftShade} className={artwork.gradientClassName} />}
             </div>
           </Panel>
         )}
