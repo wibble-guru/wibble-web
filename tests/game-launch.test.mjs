@@ -65,3 +65,16 @@ test("위블 IQ 테스트는 등록된 프레임에서만 실행권을 요청하
   assert.equal(reloadOnReturn("first-bite-exam"), true);
   assert.equal(reloadOnReturn("jeju-exam"), false);
 });
+
+test("기본 상식 퀴즈는 등록된 프레임에서만 실행권을 요청하고 재입장 시 새로 연다", () => {
+  const origin = "https://wibble-common-sense-quiz.vercel.app";
+  const frame = {};
+  const message = { origin, source: frame, data: { type: "wibble:launch-request" } };
+  assert.equal(launchSlug(origin), "common-sense-quiz");
+  assert.equal(requestedGame(message, frame, origin), "common-sense-quiz");
+  assert.equal(requestedGame(message, {}, origin), undefined);
+  assert.equal(requestedGame(message, frame, "https://wibble-first-bite-exam.vercel.app"), undefined);
+  assert.equal(launchSlug("http://wibble-common-sense-quiz.vercel.app"), undefined);
+  assert.equal(launchSlug(origin + ".example.org"), undefined);
+  assert.equal(reloadOnReturn("common-sense-quiz"), true);
+});
