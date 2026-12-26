@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isLaunchTicket, launchSlug, requestedGame } from "../src/lib/game-launch.ts";
+import { isLaunchTicket, launchSlug, reloadOnReturn, requestedGame } from "../src/lib/game-launch.ts";
 
 test("등록된 운영 주소만 자신의 실행권을 받을 수 있다", () => {
   assert.equal(launchSlug("https://wibble-protocol-zero.vercel.app"), "protocol-zero");
@@ -49,4 +49,19 @@ test("다른 창과 다른 게임, 일반 게임 메시지에는 실행권을 �
 test("형식이 맞지 않는 실행권은 거절한다", () => {
   assert.equal(isLaunchTicket("b".repeat(64)), true);
   for (const value of ["", "0".repeat(63), "z".repeat(64), null, {}]) assert.equal(isLaunchTicket(value), false);
+});
+
+test("위블 IQ 테스트는 등록된 프레임에서만 실행권을 요청하고 재입장 시 새로 연다", () => {
+  const origin = "https://wibble-iq-test.vercel.app";
+  const frame = {};
+  const message = { origin, source: frame, data: { type: "wibble:launch-request" } };
+  assert.equal(launchSlug(origin), "iq-test");
+  assert.equal(requestedGame(message, frame, origin), "iq-test");
+  assert.equal(requestedGame(message, {}, origin), undefined);
+  assert.equal(requestedGame(message, frame, "https://wibble-first-bite-exam.vercel.app"), undefined);
+  assert.equal(launchSlug("http://wibble-iq-test.vercel.app"), undefined);
+  assert.equal(launchSlug(origin + ".example.org"), undefined);
+  assert.equal(reloadOnReturn("iq-test"), true);
+  assert.equal(reloadOnReturn("first-bite-exam"), true);
+  assert.equal(reloadOnReturn("jeju-exam"), false);
 });
