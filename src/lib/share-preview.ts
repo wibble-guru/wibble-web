@@ -63,4 +63,12 @@ export const firstBiteExamSharePreview = {
   description: "빵은 정확히 반으로, 음료는 넘치기 직전까지! 네 가지 감각으로 도전하는 400점 만점의 요리 시험. 나는 몇 급 조리사일까?",
 } as const;
 
-export const sharePreviews = [firstBiteExamSharePreview, fortuneCookieSharePreview, lifeShopSharePreview, loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
+export const iqTestSharePreview = {
+  gamePath: "/t/iq-test",
+  gatePath: "/access/iq-test",
+  imagePath: "/artwork/iq-test/share.jpg",
+  title: "위블 IQ 테스트",
+  description: "도형부터 비밀번호까지, 구루가 준비한 열두 문제. 전부 맞히면 다음 출제자는 나일지도?",
+} as const;
+
+export const sharePreviews = [iqTestSharePreview, firstBiteExamSharePreview, fortuneCookieSharePreview, lifeShopSharePreview, loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
