@@ -71,4 +71,12 @@ export const iqTestSharePreview = {
   description: "도형부터 비밀번호까지, 구루가 준비한 열두 문제. 전부 맞히면 다음 출제자는 나일지도?",
 } as const;
 
-export const sharePreviews = [iqTestSharePreview, firstBiteExamSharePreview, fortuneCookieSharePreview, lifeShopSharePreview, loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
+export const commonSenseQuizSharePreview = {
+  gamePath: "/t/common-sense-quiz",
+  gatePath: "/access/common-sense-quiz",
+  imagePath: "/artwork/common-sense-quiz/share.jpg",
+  title: "이 정도는 기본 상식이지?",
+  description: "‘사흘’은 며칠이고 호주의 수도는 어디일까? 다섯 분야에서 고른 상식 20문제, 나는 몇 개나 맞힐 수 있을까?",
+} as const;
+
+export const sharePreviews = [commonSenseQuizSharePreview, iqTestSharePreview, firstBiteExamSharePreview, fortuneCookieSharePreview, lifeShopSharePreview, loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
