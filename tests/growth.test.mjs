@@ -70,6 +70,8 @@ test("문항별 단계 도달, 미완료, 정답률 분모와 선택 응답을 �
   const [row] = stepSummary([base, { ...base, correct: true, optionNo: 1 },
     { ...base, correct: null, optionNo: null, timed: 0, elapsedMs: 0, lastUnfinished: 2 }]);
   assert.deepEqual([row.reached,row.answered,row.graded,row.right,row.unfinished,row.options.get(1)], [6,4,4,2,2,2]);
+  assert.deepEqual([1,2,3,4,5,6].map(n => choiceLabel("first-bite-exam", n)),
+    ["100점", "90~99점", "75~89점", "50~74점", "1~49점", "0점"]);
   assert.equal(choiceLabel("protocol-zero", 6), "1·3번");
   assert.equal(choiceLabel("protocol-zero", 1), "미선택");
   assert.equal(channelRows(data)[0].sessions, 2);

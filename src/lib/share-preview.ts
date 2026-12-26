@@ -55,4 +55,12 @@ export const fortuneCookieSharePreview = {
   description: "여섯 가지 선택으로 쿠키를 굽고 친구에게 행운을 반쪽 선물해 보세요.",
 } as const;
 
-export const sharePreviews = [fortuneCookieSharePreview, lifeShopSharePreview, loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
+export const firstBiteExamSharePreview = {
+  gamePath: "/t/first-bite-exam",
+  gatePath: "/access/first-bite-exam",
+  imagePath: "/artwork/first-bite-exam/share.jpg",
+  title: "첫끼 특급 감각고사",
+  description: "빵은 정확히 반으로, 음료는 넘치기 직전까지! 네 가지 감각으로 도전하는 400점 만점의 요리 시험. 나는 몇 급 조리사일까?",
+} as const;
+
+export const sharePreviews = [firstBiteExamSharePreview, fortuneCookieSharePreview, lifeShopSharePreview, loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;

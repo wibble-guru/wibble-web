@@ -296,6 +296,7 @@ export function stepSummary(input: GrowthData["steps"]) {
 }
 
 export function choiceLabel(slug: string, option: number) {
+  if (slug === "first-bite-exam") return ["100점", "90~99점", "75~89점", "50~74점", "1~49점", "0점"][option - 1] ?? "기타";
   if (slug !== "protocol-zero") return option + "번";
   const mask = option - 1;
   const selected = Array.from({ length: 8 }, (_, i) => (mask & (1 << i)) ? i + 1 : 0).filter(Boolean);
