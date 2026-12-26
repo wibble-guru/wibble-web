@@ -274,13 +274,29 @@ export function visitorSeries(data: GrowthData, key: "visitors" | "newVisitors" 
   return dailySeries(data, value);
 }
 
+// 예전 10~14번도 박자 감각이다. 새 순발력 4·5판(15·16번)과 섞이지 않게
+// 관리자 표와 CSV에서만 현재 16라운드 기준으로 맞춘다.
+function firstBiteStep(step: number) {
+  if (step >= 10 && step <= 14) return step + 2;
+  if (step >= 15 && step <= 21) return step - 5;
+  return step;
+}
+
+export function firstBiteLabel(step: number) {
+  if (step <= 3) return "비율 감각 " + step + "라운드";
+  if (step <= 6) return "한계 감각 " + (step - 3) + "라운드";
+  if (step <= 11) return "순발력 " + (step - 6) + "라운드";
+  return "박자 감각 " + (step - 11) + "라운드";
+}
+
 export function stepSummary(input: GrowthData["steps"]) {
   const rows = new Map<number, {
     step: number; reached: number; answered: number; graded: number; right: number; timed: number;
     elapsedMs: number; unfinished: number; options: Map<number, number>;
   }>();
   for (const s of input) {
-    const row = rows.get(s.step) ?? { step: s.step, reached: 0, answered: 0, graded: 0, right: 0,
+    const step = s.slug === "first-bite-exam" ? firstBiteStep(s.step) : s.step;
+    const row = rows.get(step) ?? { step, reached: 0, answered: 0, graded: 0, right: 0,
       timed: 0, elapsedMs: 0, unfinished: 0, options: new Map<number, number>() };
     row.reached += s.reached;
     row.unfinished += s.lastUnfinished;
@@ -290,7 +306,7 @@ export function stepSummary(input: GrowthData["steps"]) {
     if (s.correct !== null) row.graded += s.reached;
     if (s.correct) row.right += s.reached;
     if (s.optionNo !== null) row.options.set(s.optionNo, (row.options.get(s.optionNo) ?? 0) + s.reached);
-    rows.set(s.step, row);
+    rows.set(step, row);
   }
   return Array.from(rows.values()).sort((a, b) => a.step - b.step);
 }
