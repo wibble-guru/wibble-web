@@ -47,4 +47,12 @@ export const lifeShopSharePreview = {
   description: "100억 원으로 어떤 인생을 살래요? 스무 번의 선택을 마치면 나만의 인생 포스터와 영수증이 나와요.",
 } as const;
 
-export const sharePreviews = [lifeShopSharePreview, loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
+export const fortuneCookieSharePreview = {
+  gamePath: "/t/fortune-cookie",
+  gatePath: "/access/fortune-cookie",
+  imagePath: "/artwork/fortune-cookie/share.jpg",
+  title: "2027 행운의 포춘쿠키",
+  description: "여섯 가지 선택으로 쿠키를 굽고 친구에게 행운을 반쪽 선물해 보세요.",
+} as const;
+
+export const sharePreviews = [fortuneCookieSharePreview, lifeShopSharePreview, loveGemSharePreview, jejuSharePreview, satooriSharePreview, checkpointSharePreview, yearGuessSharePreview] as const;
