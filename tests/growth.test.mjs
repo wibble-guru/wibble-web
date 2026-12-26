@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compareReports, series, calendarDays, presetPeriod, restoredRange, channelRows, choiceLabel, duration, funnel, gameReports, growthCsv, kst, percent, preset, ratio,
+import { compareReports, series, calendarDays, presetPeriod, restoredRange, channelRows, choiceLabel, duration, firstBiteLabel, funnel, gameReports, growthCsv, kst, percent, preset, ratio,
   sortReports, stepCsv, stepSummary, totalGame, summarize, visitorCsv, visitorSeries } from "../src/lib/admin/dashboard.ts";
 import { opportunities, quadrants } from "../src/lib/admin/opportunities.ts";
 
@@ -147,4 +147,27 @@ test("떨어진 비교 날짜를 기준으로 차트와 합계를 계산하고 �
   assert.equal(row.funnel.details, 101);
   assert.deepEqual(series(row, report, "views").map(p => [p.prior, p.previous]), [[later, 33], [null, null]]);
   assert.equal(report.priorAudience, null);
+});
+
+test("감각고사 순발력 4·5판과 이전 박자 1·2판을 구분하고 같은 박자 기록을 합친다", () => {
+  const row = (step, optionNo = 2) => ({ slug: "first-bite-exam", step, optionNo, correct: null,
+    reached: 1, timed: 1, elapsedMs: 300, lastUnfinished: 0 });
+  const legacy = Array.from({length: 14}, (_, i) => row(i + 1, 1));
+  const current = [1,2,3,4,5,6,7,8,9,15,16,17,18,19,20,21].map(n => row(n));
+  const rows = stepSummary([...legacy, ...current]);
+  assert.deepEqual(rows.map(r => r.step), Array.from({length:16}, (_, i) => i + 1));
+  assert.deepEqual(rows.map(r => firstBiteLabel(r.step)), [
+    "비율 감각 1라운드", "비율 감각 2라운드", "비율 감각 3라운드",
+    "한계 감각 1라운드", "한계 감각 2라운드", "한계 감각 3라운드",
+    "순발력 1라운드", "순발력 2라운드", "순발력 3라운드", "순발력 4라운드", "순발력 5라운드",
+    "박자 감각 1라운드", "박자 감각 2라운드", "박자 감각 3라운드", "박자 감각 4라운드", "박자 감각 5라운드",
+  ]);
+  for (const r of rows) {
+    const isNew = r.step === 10 || r.step === 11;
+    assert.equal(r.reached, isNew ? 1 : 2);
+    assert.equal(r.options.get(1), isNew ? undefined : 1);
+    assert.equal(r.options.get(2), 1);
+  }
+  assert.equal(firstBiteLabel(stepSummary(legacy)[9].step), "박자 감각 1라운드");
+  assert.equal(stepSummary([{...row(15), slug: "protocol-zero"}])[0].step, 15);
 });
