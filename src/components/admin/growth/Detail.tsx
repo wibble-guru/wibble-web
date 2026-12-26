@@ -32,6 +32,10 @@ function Launch({ game, data }: Props) {
 }
 
 function stageLabel(slug: string, n: number) {
+  if (slug === "first-bite-exam") {
+    const subject = Math.min(3, Math.floor((n - 1) / 3));
+    return ["비율 감각", "한계 감각", "순발력", "박자 감각"][subject] + " " + (n - subject * 3) + "라운드";
+  }
   if (slug === "jeju-exam" || slug === "satoori-exam" || slug === "meme-second-half-2026" || slug === "fortune-cookie" || slug === "life-shop" || slug === "love-gem" || slug === "year-guess") return n + "번 문항";
   if (slug === "protocol-zero") return n + "라운드";
   if (slug === "constellation-post-office") return ["주제 선택", "별 선택"][n-1] ?? n + "단계";
@@ -72,7 +76,7 @@ function Steps({ game, data }: Props) {
         </tr>)}</tbody>
       </Table>
       <div className="rounded-lg bg-[#f6f9fd] p-4" aria-live="polite">
-        <h3 className="mb-3 text-label-l font-bold">{stageLabel(game.slug, step.step)} · 첫 선택 분포</h3>
+        <h3 className="mb-3 text-label-l font-bold">{stageLabel(game.slug, step.step)} · {game.slug === "first-bite-exam" ? "점수 분포" : "첫 선택 분포"}</h3>
         {options.length ? <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
           {options.map(([n, amount]) => <div key={n}>
             <div className="mb-1 flex items-center justify-between gap-2 text-label text-ink-2">
