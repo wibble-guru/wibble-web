@@ -114,9 +114,13 @@ export function GamePlayer({ slug, title, gameUrl, theme, shareImage }: Props) {
         )}
         {canPlay && horror && <EarphoneNotice />}
         {fullscreen.active && (
-          <button type="button" onClick={fullscreen.exit}
-            className="absolute right-6 top-6 inline-flex h-10 items-center gap-1.5 rounded-lg bg-ink/80 pl-4 pr-[18px] text-label-l font-bold text-white backdrop-blur hover:bg-ink">
-            <MinimizeIcon size={18} /> 전체화면 나가기
+          <button type="button" onClick={fullscreen.exit} aria-label="전체화면 나가기" title="전체화면 나가기"
+            className={cx(
+              "absolute inline-flex h-10 items-center rounded-lg bg-ink/80 text-label-l font-bold text-white backdrop-blur hover:bg-ink",
+              // IQ 테스트는 오른쪽 상단에서 타이머와 문항 목록을 조작한다.
+              slug === "iq-test" ? "right-3 top-3 w-10 justify-center" : "right-6 top-6 gap-1.5 pl-4 pr-[18px]",
+            )}>
+            <MinimizeIcon size={18} />{slug !== "iq-test" && "전체화면 나가기"}
           </button>
         )}
       </div>
