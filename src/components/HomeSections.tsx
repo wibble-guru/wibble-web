@@ -31,6 +31,7 @@ function bannerFor(test: TestSummary, priority: boolean) {
     unoptimized: uploaded || isBundledArtworkPath(imageUrl) || !!artwork.srcSet || !!responsive,
     srcSet: artwork.srcSet ?? responsive?.srcSet,
     imageClassName: artwork.imageClassName,
+    gradientClassName: artwork.gradientClassName,
     leftShade: shades.leftShade,
   };
 }

@@ -72,10 +72,13 @@ export function bannerArtwork(slug: string, bannerImageUrl?: string | null, thum
   const useLocal = localArtwork && (!thumbnailUrl || thumbnailUrl.startsWith("blob:") || isArtworkPath(thumbnailUrl));
   const artwork = bannerImageUrl || useLocal ? localArtwork : undefined;
   const imageUrl = bannerImageUrl ?? (useLocal ? `/artwork/${slug}/banner.webp` : thumbnailUrl);
+  // 번들 배너의 파란 제목 영역만 어둡게 한다. 새로 올린 이미지에는 기존 설정을 유지한다.
+  const firstBiteBanner = imageUrl === "/artwork/first-bite-exam/banner.webp";
   return {
     imageUrl,
     shadeColor: artwork?.shadeColor,
-    imageClassName: artwork?.bannerImageClassName,
+    imageClassName: firstBiteBanner ? "object-[43%_center] md:object-center" : artwork?.bannerImageClassName,
+    gradientClassName: firstBiteBanner ? "[mask-image:linear-gradient(90deg,#0008_20%,transparent_50%)]" : undefined,
     leftShade: artwork?.bannerLeftShade,
   };
 }
