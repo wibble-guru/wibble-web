@@ -32,6 +32,7 @@ const HOME_ARTWORK = new Map<string, {
   ["jeju-exam", { shadeColor: "#073b46", bannerImageClassName: "object-[69%_center] md:object-center" }],
   ["checkpoint-17", { shadeColor: "#101c28", bannerImageClassName: "object-[56%_center] md:object-center" }],
   ["new-year-2027", { shadeColor: "#07152e", bannerImageClassName: "object-[64%_center] md:object-center" }],
+  ["common-sense-quiz", { shadeColor: "#003828", bannerImageClassName: "object-[72%_40%] md:object-[63%_40%]" }],
   ["iq-test", { shadeColor: "#062187", bannerImageClassName: "object-[64%_55%]" }],
   ["first-bite-exam", { shadeColor: "#202643", bannerImageClassName: "object-[77%_center] md:object-center" }],
   ["fortune-cookie", { shadeColor: "#733719", bannerImageClassName: "object-[82%_center] md:object-center" }],
@@ -75,10 +76,14 @@ export function bannerArtwork(slug: string, bannerImageUrl?: string | null, thum
   const imageUrl = bannerImageUrl ?? (useLocal ? `/artwork/${slug}/banner.webp` : thumbnailUrl);
   // 번들 배너의 파란 제목 영역만 어둡게 한다. 새로 올린 이미지에는 기존 설정을 유지한다.
   const firstBiteBanner = imageUrl === "/artwork/first-bite-exam/banner.webp";
+  // 좁은 화면에서는 캐릭터가 시작 버튼과 겹치지 않게 원본 하단의 칠판색으로 여백을 둔다.
+  const quizBanner = imageUrl === "/artwork/common-sense-quiz/banner.webp";
   return {
     imageUrl,
     shadeColor: artwork?.shadeColor,
-    imageClassName: firstBiteBanner ? "object-[43%_center] md:object-center" : artwork?.bannerImageClassName,
+    imageClassName: firstBiteBanner ? "object-[43%_center] md:object-center"
+      : quizBanner ? "max-[360px]:object-[69%_40%] max-[360px]:pb-10 max-md:bg-[#013722] max-md:pb-8 object-[72%_40%] md:object-[63%_40%]"
+      : artwork?.bannerImageClassName,
     gradientClassName: firstBiteBanner ? "[mask-image:linear-gradient(90deg,#0008_20%,transparent_50%)]" : undefined,
     leftShade: artwork?.bannerLeftShade,
   };
