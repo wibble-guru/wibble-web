@@ -8,6 +8,7 @@ import { ChevronLeftIcon } from "@/components/icons";
 import { RowListSkeleton } from "@/components/Skeletons";
 import { Recommendations, TestInfo, shareImageFor } from "@/components/TestPanels";
 import { getTest } from "@/lib/api/queries";
+import { shareMetadata, sharePreviewFor } from "@/lib/share-preview";
 import { testPath } from "@/lib/site";
 
 type Props = PageProps<"/t/[slug]">;
@@ -15,6 +16,8 @@ type Props = PageProps<"/t/[slug]">;
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const test = await getTest((await params).slug);
   if (!test) return { title: "테스트를 찾을 수 없어요" };
+  const preview = sharePreviewFor(test.slug);
+  if (preview) return shareMetadata(preview);
   const path = testPath(test.slug);
   return {
     title: test.title,

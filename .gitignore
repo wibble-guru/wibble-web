@@ -44,3 +44,6 @@ next-env.d.ts
 # local tooling
 /.claude/
 /.impeccable/hook.cache.json
+
+# 공유 문구와 이미지 버전은 dev/build에서 생성
+/src/lib/share-previews.generated.json

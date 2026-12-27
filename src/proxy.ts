@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { PREVIEW_COOKIE, validPreviewSession } from "@/lib/preview";
-import { sharePreviews } from "@/lib/share-preview";
+import { SHARE_TARGET_HEADER, sharedTestSlug } from "@/lib/share-path";
+import { sharePreviewFor, sharePreviews } from "@/lib/share-preview";
 
 const ADMIN_COOKIE = "wibble_admin";
 const assets = new Set(["/wibble-logo.png", "/wibble-gate-pc.svg", "/wibble-gate-mobile.svg", "/favicon.ico", "/icon.png", "/apple-icon.png", ...sharePreviews.map((preview) => preview.imagePath)]);
@@ -25,10 +26,13 @@ export function proxy(request: NextRequest) {
     if (pathname.startsWith("/api/") || pathname === "/_next/image" || !["GET", "HEAD"].includes(request.method)) {
       return privateResponse(new NextResponse(null, { status: 401 }));
     }
-    const preview = sharePreviews.find((item) => pathname === item.gamePath);
-    if (preview && (!search || /^\?(via|shareCode)=[0-9a-f-]{36}$/i.test(search))) {
-      // 메타데이터를 유지하면서 입장 후 원래 공유 링크로 돌아간다.
-      return privateResponse(NextResponse.rewrite(new URL(preview.gatePath + search, request.url)));
+    const slug = sharedTestSlug(pathname);
+    const preview = slug && sharePreviewFor(slug);
+    if (preview) {
+      // 중첩 쿼리를 rewrite 주소에 넣으면 결과의 &와 반복 태그가 분리된다.
+      const headers = new Headers(request.headers);
+      headers.set(SHARE_TARGET_HEADER, pathname + search);
+      return privateResponse(NextResponse.rewrite(new URL(preview.gatePath, request.url), { request: { headers } }));
     }
     const url = new URL("/access", request.url);
     if (pathname !== "/" || search) url.searchParams.set("next", pathname + search);

@@ -1,5 +1,7 @@
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
+import { SHARE_TARGET_HEADER, shareDestination } from "@/lib/share-path";
 import { previewDestination } from "@/lib/preview";
 import { COPYRIGHT_YEAR, SITE_NAME } from "@/lib/site";
 
@@ -28,12 +30,9 @@ export function EntryGate({ searchParams, gamePath }: Props) {
 async function EntryForm({ searchParams, gamePath }: Props) {
   const params = await searchParams;
   const { error } = params;
-  const tracking = new URLSearchParams();
-  for (const key of ["via", "shareCode"]) {
-    const value = params[key];
-    if (typeof value === "string" && /^[a-f0-9-]{36}$/i.test(value)) tracking.set(key, value);
-  }
-  const next = gamePath ? gamePath + (tracking.size ? "?" + tracking : "") : params.next;
+  const next = gamePath
+    ? shareDestination(gamePath, (await headers()).get(SHARE_TARGET_HEADER), params)
+    : params.next;
   const message = error === "limited" ? "시도 횟수를 초과했어요. 15분 후 다시 시도해 주세요."
     : error === "invalid" ? "코드가 맞지 않아요. 다시 입력해 주세요."
     : error === "unavailable" ? "지금은 코드를 확인할 수 없어요. 잠시 후 다시 시도해 주세요." : null;

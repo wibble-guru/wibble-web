@@ -1,5 +1,6 @@
 import { readdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
+import { readSharePreviews } from "./share-previews.mjs";
 
 // 입장 쿠키가 필요한 번들 이미지는 Next 이미지 최적화 서버를 거치지 않는다.
 const variants = {};
@@ -20,3 +21,5 @@ for (const slug of entries.filter((entry) => entry.isDirectory()).map((entry) =>
   }
 }
 await writeFile("src/lib/bundled-widths.json", JSON.stringify(variants, null, 2) + "\n");
+
+await writeFile("src/lib/share-previews.generated.json", JSON.stringify(await readSharePreviews(), null, 2) + "\n");
