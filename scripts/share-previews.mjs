@@ -20,6 +20,6 @@ export async function readSharePreviews() {
       throw new Error(`${imagePath}는 1200×630 JPEG여야 합니다.`);
     }
     const version = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
-    return { slug, ...content, imagePath, version, gamePath: `/t/${slug}`, gatePath: `/access/${slug}` };
+    return { slug, ...content, imagePath, version, gamePath: `/t/${slug}` };
   }));
 }

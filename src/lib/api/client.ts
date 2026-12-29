@@ -50,7 +50,7 @@ type RequestOptions = {
   accept?: string;
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
-  /** 입장 확인과 카탈로그 요청에만 서버 인증 헤더를 붙인다. */
+  /** 서버 인증이 필요한 요청에만 서버 인증 헤더를 붙인다. */
   preview?: boolean;
   /** 기본은 WIBBLE_API_TOKEN. 어드민 API는 WIBBLE_ADMIN_TOKEN을 넘긴다 */
   token?: string;

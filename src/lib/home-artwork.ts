@@ -17,7 +17,7 @@ export function homeArtworkSource(
     return responsiveArtwork(localWidths[path], (width) => path.replace(".webp", `-${width}.webp`));
   }
   if (!isArtworkPath(path, slug, slot)) return undefined;
-  // 내부 API는 입장 확인을 거치는 사이트 프록시에 같은 변형만 요청한다.
+  // 내부 API는 사이트 프록시에 같은 변형만 요청한다.
   return responsiveArtwork(widths, (width) => `${origin ?? ""}${path}?variant=home-${width}`);
 }
 

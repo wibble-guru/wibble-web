@@ -1,14 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { request } from "@/lib/api/client";
 import { isLaunchTicket, launchSlug } from "@/lib/game-launch";
-import { PREVIEW_COOKIE, validPreviewSession } from "@/lib/preview";
 
 const headers = { "Cache-Control": "private, no-store" };
 const reject = (status: number) => new Response(null, { status, headers });
 
 export async function POST(req: NextRequest) {
   if (req.headers.get("origin") !== req.nextUrl.origin) return reject(403);
-  if (!validPreviewSession(req.cookies.get(PREVIEW_COOKIE)?.value)) return reject(401);
   const input = await req.json().catch(() => null);
   const slug = launchSlug(input?.origin);
   if (!slug) return reject(400);

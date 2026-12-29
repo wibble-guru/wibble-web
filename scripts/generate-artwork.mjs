@@ -2,7 +2,7 @@ import { readdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import { readSharePreviews } from "./share-previews.mjs";
 
-// 입장 쿠키가 필요한 번들 이미지는 Next 이미지 최적화 서버를 거치지 않는다.
+// 번들 이미지는 Next 이미지 최적화 서버를 거치지 않는다.
 const variants = {};
 const entries = await readdir("public/artwork", { withFileTypes: true });
 for (const slug of entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name).sort()) {
