@@ -1,9 +1,6 @@
 import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { PREVIEW_COOKIE, validPreviewSession } from "@/lib/preview";
 import { DEFAULT_TEST_SORT } from "@/lib/site";
 import type { DurationSort } from "@/lib/test-duration";
 import { isValidId } from "@/lib/ids";
@@ -16,27 +13,7 @@ import { ApiCategorySchema, ApiTestPageSchema, ApiTestSchema, toCategory, toTest
  * 페이지가 쓰는 데이터 함수. 전부 "use cache"로 캐시되고, 태그로 무효화할 수 있다.
  * Wibble API(/api/psychology-…) 응답을 wibble.ts에서 화면용 형식으로 바꿔 돌려준다.
  * 서버에서 데이터가 바뀌면 POST /api/revalidate 로 아래 태그를 알려주면 된다 (docs/api.md).
- *
- * 캐시를 읽기 전 요청별 입장 권한을 확인한다. 쿠키는 공유 캐시에 넣지 않는다.
  */
-async function requirePreview() {
-  // 입장 만료 시각은 사전 렌더링 이후 실제 요청 시점에 검사한다.
-  await connection();
-  await checkPreviewCookie();
-}
-
-async function checkPreviewCookie() {
-  if (!validPreviewSession((await cookies()).get(PREVIEW_COOKIE)?.value)) redirect("/access");
-}
-
-// 홈과 전체 테스트는 클릭 전에도 입장 쿠키와 만료 시각을 확인한다.
-// connection()은 사전 요청을 클릭 시점까지 미루므로 요청별 비공개 범위에서 검사한다.
-async function requireBrowsePreview() {
-  "use cache: private";
-  cacheLife({ stale: 300 });
-  await checkPreviewCookie();
-}
-
 export const cacheTags = {
   categories: "categories",
   tests: "tests",
@@ -57,7 +34,7 @@ const TESTS = "/api/psychology-tests";
 const SCAN_SIZE = 100;
 
 export async function getCategories() {
-  await requireBrowsePreview();
+  await connection();
   return cachedGetCategories();
 }
 
@@ -70,22 +47,22 @@ async function cachedGetCategories() {
 }
 
 export async function getTests(query: TestListQuery = {}) {
-  await requireBrowsePreview();
+  await connection();
   return cachedGetTests(query);
 }
 
 export async function getHomeRanking(query: HomeRankingQuery) {
-  await requireBrowsePreview();
+  await connection();
   return cachedHomeRanking(query);
 }
 
 export async function getInitialFeaturedTests(): Promise<TestSummary[] | null> {
-  await requireBrowsePreview();
+  await connection();
   return getPublicApiOrigin() ? cachedFeaturedTests("initial") : null;
 }
 
 export async function retryFeaturedTests(): Promise<TestSummary[] | null> {
-  await requireBrowsePreview();
+  await connection();
   return cachedFeaturedTests("request");
 }
 
@@ -146,7 +123,7 @@ async function fetchTests(params: { sort: string; period?: string; category?: st
 }
 
 export async function searchTests(q: string, limit = 30) {
-  await requirePreview();
+  await connection();
   return cachedSearchTests(q, limit);
 }
 
@@ -163,7 +140,7 @@ async function cachedSearchTests(q: string, limit = 30) {
 }
 
 export async function getTest(slug: string) {
-  await requirePreview();
+  await connection();
   return cachedGetTest(slug);
 }
 
@@ -177,7 +154,7 @@ async function cachedGetTest(slug: string) {
 }
 
 export async function getRecommendations(slug: string, limit = 4) {
-  await requirePreview();
+  await connection();
   return cachedGetRecommendations(slug, limit);
 }
 

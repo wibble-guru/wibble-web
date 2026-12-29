@@ -27,7 +27,7 @@ function bannerFor(test: TestSummary, priority: boolean) {
 
   return {
     test: { ...test, thumbnailUrl: responsive?.src ?? fallback, shadeColor: shades.shadeColor },
-    // 번들 이미지는 입장 쿠키를 가지는 브라우저 요청으로 직접 불러온다.
+    // 번들 이미지는 브라우저 요청으로 직접 불러온다.
     unoptimized: uploaded || isBundledArtworkPath(imageUrl) || !!artwork.srcSet || !!responsive,
     srcSet: artwork.srcSet ?? responsive?.srcSet,
     imageClassName: artwork.imageClassName,

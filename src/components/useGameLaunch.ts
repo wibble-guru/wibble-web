@@ -3,7 +3,7 @@
 import { useEffect, type RefObject } from "react";
 import { isLaunchTicket, launchSlug, requestedGame } from "@/lib/game-launch";
 
-/** 지정된 게임 프레임에서 요청할 때만 발급한다. 입장 쿠키와 실행권을 iframe 주소에 넣지 않는다. */
+/** 지정된 게임 프레임에서 요청할 때만 발급한다. 실행권을 iframe 주소에 넣지 않는다. */
 export function useGameLaunch(ref: RefObject<HTMLIFrameElement | null>, origin: string | null) {
   useEffect(() => {
     if (!origin || !launchSlug(origin)) return;
