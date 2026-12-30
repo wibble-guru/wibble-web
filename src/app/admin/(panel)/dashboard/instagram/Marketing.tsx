@@ -1,10 +1,9 @@
 "use client";
 import "./mobile.css";
-import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { ArrowLeft, RefreshCw, Download, ImageIcon } from "lucide-react";
+import { RefreshCw, Download, ImageIcon } from "lucide-react";
 import {
   Card,
   Heading,
@@ -324,10 +323,6 @@ export default function Marketing({ data, plan, games }: Props) {
   }
   return (
     <div className="flex min-w-0 flex-col gap-4 tabular-nums">
-      <div className="flex items-center justify-between"><Link href="/admin/dashboard" className={link}>
-        <ArrowLeft size={16} />
-        대시보드
-      </Link><Link className={link} href="/admin/dashboard/youtube">유튜브 분석 →</Link></div>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-title-1">마케팅 분석</h1>

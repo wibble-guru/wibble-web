@@ -1,8 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, Download, RefreshCw, ExternalLink } from "lucide-react";
+import { Download, RefreshCw, ExternalLink } from "lucide-react";
 import {
   ResponsiveContainer,
   CartesianGrid,
@@ -279,15 +278,6 @@ export default function Channel({
   const days = data.detail?.days ?? [];
   return (
     <div className="flex min-w-0 flex-col gap-4 tabular-nums">
-      <div className="flex items-center justify-between">
-        <Link href="/admin/dashboard" className={link}>
-          <ArrowLeft size={16} />
-          대시보드
-        </Link>
-        <Link href="/admin/dashboard/instagram" className={link}>
-          인스타그램 분석 →
-        </Link>
-      </div>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-title-1">유튜브 분석</h1>
