@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { currentTab, dashboardPath, tabHref } from "@/lib/admin/dashboard-tabs";
 import { useSearchParams } from "next/navigation";
 import { CircleHelp, Download, RefreshCw, X } from "lucide-react";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -14,9 +14,6 @@ import { Audience } from "./growth/Audience";
 import { useGameTable } from "./growth/GameTable";
 import { control, downloadCsv, note, Segments } from "./growth/Shared";
 import { DateRangePicker } from "./DateRangePicker";
-
-const tabs = [["overview", "전체 현황"], ["content", "콘텐츠 분석"], ["audience", "사용자 분석"]] as const;
-type Tab = typeof tabs[number][0];
 
 const dialog = "fixed inset-0 m-auto max-h-[85dvh] w-[calc(100%-32px)] max-w-lg overflow-auto rounded-2xl bg-white p-5 text-ink shadow-xl backdrop:bg-ink/35 sm:p-7";
 const close = "grid size-8 shrink-0 place-items-center rounded-full bg-chip text-ink-2 hover:bg-brand-100";
@@ -51,8 +48,9 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
   data: GrowthData; initialRange: DashboardRange; initialComparison?: Period; invalidPeriod?: boolean;
 }) {
   const [data, setData] = useState(initial);
-  const slug = useSearchParams().get("game") ?? "";
-  const [tab, setTab] = useState<Tab>(slug ? "content" : "overview");
+  const params = useSearchParams();
+  const slug = params.get("game") ?? "";
+  const tab = currentTab(dashboardPath, params);
   const [range, setRange] = useState(initialRange);
   const [comparison, setComparison] = useState<Period | null>(initialComparison ?? null);
   const prior = priorPeriod(data);
@@ -101,16 +99,12 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
       }
     });
   }
-  function navigate(next: Tab, game = "") {
-    setTab(next);
-    const url = new URL(window.location.href);
-    if (game) url.searchParams.set("game", game);
-    else url.searchParams.delete("game");
-    window.history.replaceState(null, "", url);
+  function open(game: string) {
+    window.history.replaceState(null, "", tabHref("content", params, game));
     heading.current?.scrollIntoView({ block: "start" });
     heading.current?.focus({ preventScroll: true });
   }
-  const open = (game: string) => navigate("content", game);
+
 
   return <div className="flex min-w-0 flex-col gap-5 tabular-nums">
     <div className="flex flex-wrap items-center justify-between gap-4">
@@ -152,14 +146,6 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
       </p>}
     </fieldset>
     {error && <p role="alert" className="rounded-lg bg-warn-bg px-4 py-3 text-body-s text-warn-fg">{error}</p>}
-    <nav className="-mt-1 flex gap-3 whitespace-nowrap overflow-x-auto border-b border-[#d6e3f2] sm:gap-8" aria-label="대시보드 분석">
-      {tabs.map(([key,label]) => <button key={key} type="button" aria-current={tab === key ? "page" : undefined}
-        className={cx("-mb-px border-b-[3px] pb-3 text-label-l font-bold sm:text-subtitle-s",
-          tab === key ? "border-primary text-brand-600" : "border-transparent text-ink-3 hover:text-ink")}
-        onClick={() => navigate(key)}>{label}</button>)}
-      <Link href="/admin/dashboard/instagram" className="pb-3 text-label-l font-bold text-ink-3 hover:text-ink sm:text-subtitle-s">인스타그램</Link>
-      <Link href="/admin/dashboard/youtube" className="pb-3 text-label-l font-bold text-ink-3 hover:text-ink sm:text-subtitle-s">유튜브</Link>
-    </nav>
     <div aria-busy={pending} className="flex min-w-0 flex-col gap-4">
       {tab === "overview" && <Overview table={overview} data={data} rows={rows} open={open} />}
       {tab === "content" && <Content table={content} data={data} rows={rows} slug={slug} open={open} />}
