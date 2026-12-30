@@ -3,7 +3,11 @@ import { formatCount as count, percent, trafficCsv, trafficReport } from "@/lib/
 import type { GrowthData } from "@/lib/admin/growth-schema";
 import { Card, downloadCsv, Empty, Heading, link, Meter, note, Table } from "./Shared";
 
-const steps = [["시작", "started", "startRate"], ["완료", "finished", "completionRate"], ["공유", "shared", "shareRate"]] as const;
+const steps = [
+  ["시작", "started", "startRate", "시작률"],
+  ["완료", "finished", "completionRate", "완료율"],
+  ["공유", "shared", "shareRate", "공유율"],
+] as const;
 
 export function TrafficSources({ data }: { data: GrowthData }) {
   const { rows, external, unknown } = trafficReport(data);
@@ -25,7 +29,7 @@ export function TrafficSources({ data }: { data: GrowthData }) {
         <div className="hidden sm:block">
           <Table title="출처별 유입 세션과 게임 전환" sticky>
             <thead><tr><th>출처</th><th>세션 수</th><th>비중</th>
-              {steps.map(([label]) => <th key={label}>{label} 세션 · {label}률</th>)}
+              {steps.map(([label, , , rateLabel]) => <th key={label}>{label} 세션 · {rateLabel}</th>)}
             </tr></thead>
             <tbody>{rows.map(r => <tr key={r.source}>
               <th scope="row">{r.label}</th>
