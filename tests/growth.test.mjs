@@ -174,8 +174,8 @@ test("감각고사 순발력 4·5판과 이전 박자 1·2판을 구분하고 �
 
 test("외부 경로는 공유 통계와 독립적으로 조회 기간의 세션만 세고 단계별 분모를 적용한다", () => {
   const current = { ...data, trafficSources: [
-    {source:"INSTAGRAM", sessions:12, started:8, finished:6, shared:3},
-    {source:"UNKNOWN", sessions:5, started:0, finished:0, shared:0},
+    {source:"INSTAGRAM", visitors:9, playingVisitors:5, sessions:12, started:8, finished:6, shared:3},
+    {source:"UNKNOWN", visitors:4, playingVisitors:0, sessions:5, started:0, finished:0, shared:0},
     {source:"OTHER", sessions:3, started:1, finished:0, shared:0},
   ] };
   const prior = { ...current, from:first, to:first, dailyVisitors:[], trafficSources:[] };
@@ -183,12 +183,16 @@ test("외부 경로는 공유 통계와 독립적으로 조회 기간의 세션�
   const { rows, external, unknown } = trafficReport(merged);
   assert.equal(external, 15);
   assert.equal(unknown, 5);
+  assert.equal(rows[0].visitors, 9);
+  assert.equal(rows[0].playingVisitors, 5);
+  assert.equal(rows[1].playingVisitors, 0);
+  assert.equal(rows[2].playingVisitors, null);
   assert.equal(rows[0].portion, 0.6);
   assert.equal(rows[0].startRate, 8/12);
   assert.equal(rows[0].completionRate, 6/8);
   assert.equal(rows[0].shareRate, 3/6);
   assert.equal(rows[1].completionRate, null);
   assert.equal(rows[2].shareRate, null);
-  assert.match(trafficCsv(merged), /"인스타그램","12","60.0%","8","66.7%","6","75.0%","3","50.0%"/);
+  assert.match(trafficCsv(merged), /"인스타그램","9","12","5","60.0%","8","66.7%","6","75.0%","3","50.0%"/);
   assert.equal(trafficReport({ ...current, from:"2026-12-14" }).rows.length, 0);
 });

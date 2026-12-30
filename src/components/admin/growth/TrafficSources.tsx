@@ -26,14 +26,17 @@ export function TrafficSources({ data }: { data: GrowthData }) {
           <span>외부 유입 <b className="ml-1 text-subtitle text-brand-600">{count(external)}</b> 세션</span>
           <span>직접 접속·출처 불명 <b className="ml-1 text-subtitle text-ink">{count(unknown)}</b> 세션</span>
         </div>
-        <div className="hidden sm:block">
-          <Table title="출처별 유입 세션과 게임 전환" sticky>
-            <thead><tr><th>출처</th><th>세션 수</th><th>비중</th>
+        <p className={note}>순방문자와 플레이한 사람은 선택한 기간에 경로별로 같은 브라우저를 한 명으로 세요. 게임을 한 번이라도 시작하면 플레이한 사람에 포함돼요. 여러 경로로 방문하면 각 경로에 한 번씩 집계돼요.</p>
+        <div className="hidden md:block">
+          <Table title="출처별 순방문자와 세션 및 플레이한 사람 수" sticky>
+            <thead><tr><th>출처</th><th>순방문자 수</th><th>세션 수</th><th>플레이한 사람 수</th><th>세션 비중</th>
               {steps.map(([label, , , rateLabel]) => <th key={label}>{label} 세션 · {rateLabel}</th>)}
             </tr></thead>
             <tbody>{rows.map(r => <tr key={r.source}>
               <th scope="row">{r.label}</th>
+              <td className="font-bold">{count(r.visitors)}</td>
               <td className="font-bold">{count(r.sessions)}</td>
+              <td className="font-bold text-brand-600">{count(r.playingVisitors)}</td>
               <td><div className="flex items-center justify-end gap-3">
                 <div className="w-20 lg:w-32"><Meter value={r.portion} color={r.source === "UNKNOWN" ? "#98adc3" : undefined} /></div>
                 <span className="min-w-14">{percent(r.portion)}</span>
@@ -44,14 +47,17 @@ export function TrafficSources({ data }: { data: GrowthData }) {
             </tr>)}</tbody>
           </Table>
         </div>
-        <ul className="divide-y divide-line sm:hidden">{rows.map(r => <li key={r.source} className="py-4 first:pt-0 last:pb-0">
+        <ul className="divide-y divide-line md:hidden">{rows.map(r => <li key={r.source} className="py-4 first:pt-0 last:pb-0">
           <div className="mb-2 flex flex-wrap justify-between gap-1 text-label">
-            <b>{r.label}</b><span>{count(r.sessions)}세션 · {percent(r.portion)}</span>
+            <b>{r.label}</b><span>세션 비중 {percent(r.portion)}</span>
           </div>
           <Meter value={r.portion} color={r.source === "UNKNOWN" ? "#98adc3" : undefined} />
           <dl className="mt-3 grid grid-cols-3 gap-2">
+            <div><dt className={note}>순방문자 수</dt><dd className="font-bold">{count(r.visitors)}</dd></div>
+            <div><dt className={note}>세션 수</dt><dd className="font-bold">{count(r.sessions)}</dd></div>
+            <div><dt className={note}>플레이 인원</dt><dd className="font-bold text-brand-600">{count(r.playingVisitors)}</dd></div>
             {steps.map(([label, n, rate]) => <div key={label}>
-              <dt className={note}>{label} {count(r[n])}</dt><dd className="text-label font-bold">{percent(r[rate])}</dd>
+              <dt className={note}>{label} 세션 {count(r[n])}</dt><dd className="text-label font-bold">{percent(r[rate])}</dd>
             </div>)}
           </dl>
         </li>)}</ul>

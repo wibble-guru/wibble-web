@@ -360,6 +360,8 @@ export function trafficReport(data: GrowthData) {
   const unknown = sources.find(r => r.source === "UNKNOWN")?.sessions ?? 0;
   const rows = sources.map(r => ({
     ...r,
+    visitors: r.visitors ?? null,
+    playingVisitors: r.playingVisitors ?? null,
     label: Object.hasOwn(sourceNames, r.source) ? sourceNames[r.source as ReferrerSource] : r.source,
     portion: ratio(r.sessions, total),
     startRate: ratio(r.started, r.sessions),
@@ -371,8 +373,8 @@ export function trafficReport(data: GrowthData) {
 
 export function trafficCsv(data: GrowthData) {
   return csvFile([
-    ["시작일", "종료일", "출처", "세션 수", "비중", "시작 세션", "시작률", "완료 세션", "완료율", "공유 세션", "공유율"],
-    ...trafficReport(data).rows.map(r => [data.from, data.to, r.label, r.sessions, percent(r.portion),
+    ["시작일", "종료일", "출처", "순방문자 수", "세션 수", "플레이한 사람 수", "세션 비중", "시작 세션", "시작률", "완료 세션", "완료율", "공유 세션", "공유율"],
+    ...trafficReport(data).rows.map(r => [data.from, data.to, r.label, r.visitors, r.sessions, r.playingVisitors, percent(r.portion),
       r.started, percent(r.startRate), r.finished, percent(r.completionRate), r.shared, percent(r.shareRate)]),
   ]);
 }
