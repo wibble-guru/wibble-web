@@ -28,7 +28,7 @@ export function Heading({ title, sub, children }: { title: string; sub?: ReactNo
   </div>;
 }
 
-export function Segments<T extends string>({ items, selected, change, label }: {
+export function Segments<T extends string | number>({ items, selected, change, label }: {
   items: readonly (readonly [T, string])[]; selected: T; change: (key: T) => void; label: string;
 }) {
   return <div role="group" aria-label={label} className="inline-flex max-w-full rounded-md bg-chip p-1 max-sm:col-span-2">

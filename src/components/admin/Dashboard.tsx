@@ -157,7 +157,8 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
         className={cx("-mb-px border-b-[3px] pb-3 text-label-l font-bold sm:text-subtitle-s",
           tab === key ? "border-primary text-brand-600" : "border-transparent text-ink-3 hover:text-ink")}
         onClick={() => navigate(key)}>{label}</button>)}
-      <Link href="/admin/dashboard/instagram" className="pb-3 text-label-l font-bold text-ink-3 hover:text-ink sm:text-subtitle-s">마케팅 분석</Link>
+      <Link href="/admin/dashboard/instagram" className="pb-3 text-label-l font-bold text-ink-3 hover:text-ink sm:text-subtitle-s">인스타그램</Link>
+      <Link href="/admin/dashboard/youtube" className="pb-3 text-label-l font-bold text-ink-3 hover:text-ink sm:text-subtitle-s">유튜브</Link>
     </nav>
     <div aria-busy={pending} className="flex min-w-0 flex-col gap-4">
       {tab === "overview" && <Overview table={overview} data={data} rows={rows} open={open} />}
