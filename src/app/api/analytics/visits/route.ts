@@ -6,6 +6,7 @@ import { ID_PATTERN } from "@/lib/ids";
 const visit = z.strictObject({
   entryId: z.uuidv4(), visitorId: z.uuidv4(), sessionId: z.uuidv4(),
   page: z.enum(["SITE", "DETAIL", "RESULT"]), device: z.enum(["MOBILE", "DESKTOP"]),
+  campaign: z.string().regex(/^[a-z0-9-]{3,48}$/).optional(),
   referrerSource: z.enum(referrerSources).optional(),
   slug: z.string().regex(ID_PATTERN).optional(), refCode: z.uuidv4().optional(),
 }).refine(v => (v.page === "SITE") === !v.slug);

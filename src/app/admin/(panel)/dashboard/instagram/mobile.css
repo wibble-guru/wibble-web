@@ -1,0 +1,43 @@
+@media (max-width: 700px) {
+  .instagram-media,
+  .instagram-media tbody {
+    display: block;
+    width: 100%;
+  }
+  .instagram-media thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .instagram-media tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 0;
+  }
+  .instagram-media td:first-child {
+    grid-column: 1/-1;
+    padding: 0 0 6px;
+  }
+  .instagram-media td[data-label] {
+    padding: 6px 8px;
+    background: #f4f8ff;
+    border-radius: 6px;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .instagram-media td[data-label]::before {
+    display: block;
+    content: attr(data-label);
+    font-size: 11px;
+    color: #5a6b80;
+    font-weight: 400;
+  }
+  .instagram-media td:first-child button {
+    min-width: 0;
+    max-width: calc(100% - 82px);
+  }
+}

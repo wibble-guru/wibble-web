@@ -134,3 +134,13 @@ export function getYearAccuracy() {
     })),
   }));
 }
+
+
+import { instagramReport, planSchema, funnelSchema, intervalSchema, campaignSchema, noteSchema } from "./instagram";
+
+export const getInstagramReport = () => readAdmin("/dashboard/instagram", instagramReport);
+export const getPlan = () => readAdmin("/dashboard/instagram/plan", planSchema);
+export const getFunnel = (from: string, to: string) => readAdmin("/dashboard/instagram/funnel", funnelSchema, {from,to});
+export const getInterval = (from:string,to:string) => readAdmin("/dashboard/growth/interval", intervalSchema, {from,to});
+export const saveNote = (input:unknown) => write("PUT","/dashboard/instagram/note",noteSchema.parse(input));
+export const addCampaign = (input:unknown) => write("POST","/dashboard/instagram/campaign",campaignSchema.parse(input));

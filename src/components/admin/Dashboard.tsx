@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CircleHelp, Download, RefreshCw, X } from "lucide-react";
 import { useMemo, useRef, useState, useTransition } from "react";
@@ -151,11 +152,12 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
       </p>}
     </fieldset>
     {error && <p role="alert" className="rounded-lg bg-warn-bg px-4 py-3 text-body-s text-warn-fg">{error}</p>}
-    <nav className="-mt-1 flex gap-5 border-b border-[#d6e3f2] sm:gap-8" aria-label="대시보드 분석">
+    <nav className="-mt-1 flex gap-3 whitespace-nowrap overflow-x-auto border-b border-[#d6e3f2] sm:gap-8" aria-label="대시보드 분석">
       {tabs.map(([key,label]) => <button key={key} type="button" aria-current={tab === key ? "page" : undefined}
         className={cx("-mb-px border-b-[3px] pb-3 text-label-l font-bold sm:text-subtitle-s",
           tab === key ? "border-primary text-brand-600" : "border-transparent text-ink-3 hover:text-ink")}
         onClick={() => navigate(key)}>{label}</button>)}
+      <Link href="/admin/dashboard/instagram" className="pb-3 text-label-l font-bold text-ink-3 hover:text-ink sm:text-subtitle-s">마케팅 분석</Link>
     </nav>
     <div aria-busy={pending} className="flex min-w-0 flex-col gap-4">
       {tab === "overview" && <Overview table={overview} data={data} rows={rows} open={open} />}

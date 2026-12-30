@@ -114,7 +114,9 @@ export function recordVisit(page: "SITE" | "DETAIL" | "RESULT", entryId: string,
   if (slug && (page === "DETAIL" || active.get(slug)?.resultPath !== location.pathname)) active.set(slug, { entryId });
   const refCode = slug ? uuidParam("via") ?? uuidParam("shareCode") : undefined;
   const device = window.matchMedia("(pointer: coarse)").matches || innerWidth < 768 ? "MOBILE" : "DESKTOP";
-  void post("/api/analytics/visits", { page, entryId, slug, visitorId, sessionId, refCode, device, referrerSource });
+  const code = newSession && !refCode ? new URLSearchParams(window.location.search).get("ig") : null;
+  const campaign = code && /^[a-z0-9-]{3,48}$/.test(code) ? code : undefined;
+  void post("/api/analytics/visits", { ...(campaign ? { campaign } : {}), page, entryId, slug, visitorId, sessionId, refCode, device, referrerSource });
 }
 
 export function rememberResult(slug: string, path: string) {
