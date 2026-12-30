@@ -10,7 +10,7 @@ import { cx } from "@/lib/format";
 const LINKS = [
   { href: "/admin", label: "테스트", match: (p: string) => p === "/admin" || p.startsWith("/admin/tests") },
   { href: "/admin/categories", label: "카테고리", match: (p: string) => p.startsWith("/admin/categories") },
-  { href: "/admin/dashboard", label: "대시보드", match: (p: string) => p === "/admin/dashboard" },
+  { href: "/admin/dashboard", label: "대시보드", match: (p: string) => p === "/admin/dashboard" || p.startsWith("/admin/dashboard/") },
 ];
 
 export function AdminNav() {
