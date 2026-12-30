@@ -57,7 +57,7 @@ function Summary({ total, years, questions }: Accuracy) {
     </details>
     <details className="min-w-0 border-t border-line pt-3">
       <summary className="cursor-pointer text-label-l font-bold text-ink-2">문항별 세대 구분력 · {questions.filter(q=>q.groups>=2).length}/{rows.length}개 보정 중</summary>
-      <p className="my-2 text-sm leading-6 text-ink-3">출생연도를 3년씩 묶어 문항당 20건 이상 모인 구간끼리 비교합니다. 보기별 선택 비율이 모두 같으면 0%, 전혀 겹치지 않으면 100%입니다. 범위 추정과 추측 보류 후 제출한 응답도 포함합니다.</p>
+      <p className="my-2 text-sm leading-6 text-ink-3">출생연도를 3년씩 묶어 문항당 10건 이상 모인 구간이 두 곳 이상이면 비교합니다. 보기별 선택 비율이 모두 같으면 0%, 전혀 겹치지 않으면 100%입니다. 범위 추정과 추측 보류 후 제출한 응답도 포함합니다.</p>
       <div className="overflow-x-auto"><table className={table}>
         <thead><tr><th>문항 소재</th><th>학습 응답</th><th>비교 구간</th><th>평균 구분력</th></tr></thead>
         <tbody>{rows.map(({id,title,stats})=><tr key={id}>
