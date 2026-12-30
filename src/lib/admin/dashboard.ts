@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ReferrerSource } from "../analytics";
 import type { FunnelRow, GrowthData } from "./growth-schema";
 
 export const metrics = ["views", "starts", "completions", "shares"] as const;
@@ -343,6 +344,37 @@ export function channelRows(data: GrowthData, slug?: string) {
     c.shared += row.shared;
   }
   return Array.from(channels.values()).sort((a, b) => b.sessions - a.sessions || b.actions - a.actions);
+}
+
+const sourceNames: Record<ReferrerSource, string> = {
+  INSTAGRAM: "인스타그램", THREADS: "스레드", FACEBOOK: "페이스북", X: "X(트위터)",
+  YOUTUBE: "유튜브", TIKTOK: "틱톡", KAKAO: "카카오", NAVER_SEARCH: "네이버 검색",
+  NAVER_BLOG: "네이버 블로그", NAVER_CAFE: "네이버 카페", NAVER: "네이버 기타",
+  GOOGLE: "구글", DAUM: "다음", BING: "빙", FMKOREA: "에펨코리아", DCINSIDE: "디시인사이드",
+  THEQOO: "더쿠", EVERYTIME: "에브리타임", REDDIT: "레딧", OTHER: "기타 외부", UNKNOWN: "직접 접속·출처 불명",
+};
+
+export function trafficReport(data: GrowthData) {
+  const sources = data.from < data.identityFrom ? [] : data.trafficSources;
+  const total = sources.reduce((sum, r) => sum + r.sessions, 0);
+  const unknown = sources.find(r => r.source === "UNKNOWN")?.sessions ?? 0;
+  const rows = sources.map(r => ({
+    ...r,
+    label: Object.hasOwn(sourceNames, r.source) ? sourceNames[r.source as ReferrerSource] : r.source,
+    portion: ratio(r.sessions, total),
+    startRate: ratio(r.started, r.sessions),
+    completionRate: ratio(r.finished, r.started),
+    shareRate: ratio(r.shared, r.finished),
+  }));
+  return { rows, external: total - unknown, unknown };
+}
+
+export function trafficCsv(data: GrowthData) {
+  return csvFile([
+    ["시작일", "종료일", "출처", "세션 수", "비중", "시작 세션", "시작률", "완료 세션", "완료율", "공유 세션", "공유율"],
+    ...trafficReport(data).rows.map(r => [data.from, data.to, r.label, r.sessions, percent(r.portion),
+      r.started, percent(r.startRate), r.finished, percent(r.completionRate), r.shared, percent(r.shareRate)]),
+  ]);
 }
 
 export function visitorCsv(data: GrowthData) {

@@ -32,6 +32,9 @@ export const growthSchema = dashboardSchema.extend({
   shares: z.array(z.object({ slug, channel, actions: n, confirmed: n })),
   audience: audience.nullable(), priorAudience: audience.nullable(),
   dailyVisitors: z.array(z.object({ day, visitors: n, newVisitors: n })),
+  trafficSources: z.array(z.object({
+    source: z.string(), sessions: n, started: n, finished: n, shared: n,
+  })).default([]),
   paths: z.array(z.object({ source: slug, destination: slug, sessions: n })),
   retention: z.object({ eligibleD1: n, returnedD1: n, eligibleD7: n, returnedD7: n }).nullable(),
 });

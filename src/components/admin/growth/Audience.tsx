@@ -3,6 +3,7 @@ import { useState } from "react";
 import { formatCount as count, kst, percent, ratio, shift, visitorSeries, type Report } from "@/lib/admin/dashboard";
 import type { GrowthData } from "@/lib/admin/growth-schema";
 import { cx } from "@/lib/format";
+import { TrafficSources } from "./TrafficSources";
 import { DashboardChart } from "../DashboardChart";
 import { Card, Delta, Devices, Empty, Heading, link, Meter, note, Referrals, split, Stats, Table } from "./Shared";
 
@@ -105,6 +106,7 @@ export function Audience(props: Props) {
   const { data } = props;
   return <>
     <Visitors data={data} />
+    <TrafficSources data={data} />
     <Referrals data={data} />
     {data.audience && <Paths {...props} />}
     <Devices rows={data.funnels} data={data} />
