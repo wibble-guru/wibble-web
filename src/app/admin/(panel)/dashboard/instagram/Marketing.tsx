@@ -324,10 +324,10 @@ export default function Marketing({ data, plan, games }: Props) {
   }
   return (
     <div className="flex min-w-0 flex-col gap-4 tabular-nums">
-      <Link href="/admin/dashboard" className={link}>
+      <div className="flex items-center justify-between"><Link href="/admin/dashboard" className={link}>
         <ArrowLeft size={16} />
         대시보드
-      </Link>
+      </Link><Link className={link} href="/admin/dashboard/youtube">유튜브 분석 →</Link></div>
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-title-1">마케팅 분석</h1>

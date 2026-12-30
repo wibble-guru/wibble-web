@@ -144,3 +144,9 @@ export const getFunnel = (from: string, to: string) => readAdmin("/dashboard/ins
 export const getInterval = (from:string,to:string) => readAdmin("/dashboard/growth/interval", intervalSchema, {from,to});
 export const saveNote = (input:unknown) => write("PUT","/dashboard/instagram/note",noteSchema.parse(input));
 export const addCampaign = (input:unknown) => write("POST","/dashboard/instagram/campaign",campaignSchema.parse(input));
+
+import { youtubeReport } from "./youtube";
+export async function getYouTube() {
+  const report = await readAdmin("/dashboard/youtube", youtubeReport);
+  return { report, stale: Date.now() / 1000 - report.at > 900 };
+}

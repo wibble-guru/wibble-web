@@ -234,7 +234,7 @@ export function Conversion({
     </>
   );
 }
-export function Impact({ media, slug }: { media: Media; slug?: string }) {
+export function Impact({ media, slug, source = "INSTAGRAM" }: { media: {post:{publishedAt:string}}; slug?: string; source?: "INSTAGRAM" | "YOUTUBE" }) {
   const [hours, setHours] = useState(3),
     [offset, setOffset] = useState(0);
   const [result, set] = useState<Awaited<ReturnType<typeof compare>> | null>(),
@@ -244,7 +244,7 @@ export function Impact({ media, slug }: { media: Media; slug?: string }) {
     return [
       v.totals.visitors,
       v.totals.newVisitors,
-      v.sources.find((s) => s.source === "INSTAGRAM")?.sessions ?? 0,
+      v.sources.find((s) => s.source === source)?.sessions ?? 0,
       games.reduce((a, b) => a + b.starts, 0),
       games.reduce((a, b) => a + b.completions, 0),
       v.confirmed
@@ -256,7 +256,7 @@ export function Impact({ media, slug }: { media: Media; slug?: string }) {
     <Card>
       <Heading
         title="게시 전후 위블 변화"
-        sub="방문자와 인스타 유입은 사이트 전체 기준이에요. 게시 후 동시에 발생한 변화를 보여 주며 인과관계를 의미하지 않아요."
+        sub="방문자와 채널 유입은 사이트 전체 기준이에요. 게시 후 동시에 발생한 변화를 보여 주며 인과관계를 의미하지 않아요."
       />
       <div className="flex flex-wrap gap-2">
         <select
@@ -337,7 +337,7 @@ export function Impact({ media, slug }: { media: Media; slug?: string }) {
               {[
                 "방문자",
                 "신규 방문자",
-                "인스타 유입",
+                source === "INSTAGRAM" ? "인스타 유입" : "유튜브 유입",
                 "게임 시작",
                 "게임 완료",
                 "공유 성공",
