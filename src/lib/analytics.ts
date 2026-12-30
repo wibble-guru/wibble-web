@@ -8,6 +8,35 @@ const optOutKey = "wibble:no-analytics";
 const active = new Map<string, Context>();
 let memory: Identity | undefined;
 let disabled = false;
+let firstVisitInDocument = true;
+
+// 하위 도메인까지 일치시키되 네이버의 세부 서비스는 포털보다 먼저 구분한다.
+const domains = {
+  INSTAGRAM: ["instagram.com"], THREADS: ["threads.net", "threads.com"],
+  FACEBOOK: ["facebook.com", "fb.com", "fb.me"], X: ["t.co", "twitter.com", "x.com"],
+  YOUTUBE: ["youtube.com", "youtu.be"], TIKTOK: ["tiktok.com"], KAKAO: ["kakao.com", "kko.to", "kakao.link"],
+  NAVER_SEARCH: ["search.naver.com"], NAVER_BLOG: ["blog.naver.com"], NAVER_CAFE: ["cafe.naver.com"],
+  NAVER: ["naver.com", "naver.me"], GOOGLE: ["google.com", "google.co.kr", "google.co.jp", "google.co.uk"],
+  DAUM: ["daum.net"], BING: ["bing.com"], FMKOREA: ["fmkorea.com"], DCINSIDE: ["dcinside.com"],
+  THEQOO: ["theqoo.net"], EVERYTIME: ["everytime.kr"], REDDIT: ["reddit.com", "redd.it"],
+};
+const knownSources = Object.keys(domains) as (keyof typeof domains)[];
+export const referrerSources = [...knownSources, "OTHER", "UNKNOWN"] as const;
+export type ReferrerSource = typeof referrerSources[number];
+
+export function classifyReferrer(referrer: string, siteHost: string): ReferrerSource {
+  if (!referrer) return "UNKNOWN";
+  try {
+    const url = new URL(referrer);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return "UNKNOWN";
+    const host = url.hostname.replace(/\.$/, "");
+    const matches = (domain: string) => host === domain || host.endsWith("." + domain);
+    if (host === siteHost || matches("wibble.guru")) return "UNKNOWN";
+    return knownSources.find(key => domains[key].some(matches)) ?? "OTHER";
+  } catch {
+    return "UNKNOWN";
+  }
+}
 
 export function browserOptOut() {
   return typeof window !== "undefined" && (navigator.doNotTrack === "1"
@@ -48,7 +77,7 @@ function identity() {
   } catch { /* 브라우저 저장소를 사용할 수 없어도 게임은 그대로 실행한다. */ }
   memory = nextIdentity(previous, Date.now());
   try { localStorage.setItem(storageKey, JSON.stringify(memory)); } catch { /* 현재 탭에서만 사용 */ }
-  return memory;
+  return { ...memory, newSession: previous?.sessionId !== memory.sessionId };
 }
 
 // 같은 식별자로 한 번만 재시도한다. 수집 오류가 시작·공유·결과 이동을 막지 않는다.
@@ -72,11 +101,20 @@ function uuidParam(key: string) {
 
 export function recordVisit(page: "SITE" | "DETAIL" | "RESULT", entryId: string, slug?: string) {
   if (optedOut()) return;
-  const { visitorId, sessionId } = identity();
+  const { visitorId, sessionId, newSession } = identity();
+  // 같은 문서에서 페이지를 이동하거나 오래 쉬었다가 돌아오면 이전 외부 출처를 다시 쓰지 않는다.
+  let referrerSource: ReferrerSource | undefined;
+  if (newSession) {
+    const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    referrerSource = firstVisitInDocument && (!navigation || navigation.type === "navigate")
+      ? classifyReferrer(window.document?.referrer, window.location.hostname)
+      : "UNKNOWN";
+  }
+  firstVisitInDocument = false;
   if (slug && (page === "DETAIL" || active.get(slug)?.resultPath !== location.pathname)) active.set(slug, { entryId });
   const refCode = slug ? uuidParam("via") ?? uuidParam("shareCode") : undefined;
   const device = window.matchMedia("(pointer: coarse)").matches || innerWidth < 768 ? "MOBILE" : "DESKTOP";
-  void post("/api/analytics/visits", { page, entryId, slug, visitorId, sessionId, refCode, device });
+  void post("/api/analytics/visits", { page, entryId, slug, visitorId, sessionId, refCode, device, referrerSource });
 }
 
 export function rememberResult(slug: string, path: string) {

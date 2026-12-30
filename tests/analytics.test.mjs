@@ -1,7 +1,20 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nextIdentity, optedOut, recordVisit, reportEvent, reportShare, rememberResult, sharedUrl, setOptOut } from "../src/lib/analytics.ts";
+import { classifyReferrer, nextIdentity, optedOut, recordVisit, reportEvent, reportShare, rememberResult, sharedUrl, setOptOut } from "../src/lib/analytics.ts";
 import { gameEvents } from "../src/lib/game-events.ts";
+
+test("이전 사이트의 호스트 경계와 세부 서비스만 구분한다", () => {
+  const sources = [
+    ["https://L.Instagram.com./?u=secret", "INSTAGRAM"], ["https://m.search.naver.com/search?q=private", "NAVER_SEARCH"],
+    ["https://m.blog.naver.com/user", "NAVER_BLOG"], ["https://cafe.naver.com", "NAVER_CAFE"],
+    ["https://m.naver.com", "NAVER"], ["https://www.google.co.kr", "GOOGLE"], ["https://t.co/post", "X"],
+    ["https://fmkorea.com", "FMKOREA"], ["https://notinstagram.com", "OTHER"],
+    ["https://instagram.com.example.com", "OTHER"], ["https://other.org/?ref=google.com", "OTHER"],
+    ["https://wibble.guru", "UNKNOWN"], ["https://game.wibble.guru/t", "UNKNOWN"],
+    ["http://localhost:3000", "UNKNOWN"], ["", "UNKNOWN"], ["broken", "UNKNOWN"], ["file:///private", "UNKNOWN"],
+  ];
+  for (const [url, expected] of sources) assert.equal(classifyReferrer(url, "localhost"), expected, url);
+});
 
 test("30분 미활동은 새 세션, 90일 경과는 새 브라우저로 센다", () => {
   const base = nextIdentity(undefined, 0);
@@ -63,7 +76,7 @@ test("결과 페이지에서 이어진 공유에 원래 판을 연결하고 추�
   const code = crypto.randomUUID(), entry = crypto.randomUUID(), play = crypto.randomUUID();
   const location = { search: "?via=" + code, pathname: "/t/demo" };
   Object.assign(globalThis, {
-    window: { location, matchMedia: () => ({ matches: false }) }, location, innerWidth: 1200,
+    window: { location, document: { referrer: "https://l.instagram.com/private?token=secret" }, matchMedia: () => ({ matches: false }) }, location, innerWidth: 1200,
     localStorage: { getItem: k => store.get(k), setItem: (k,v) => store.set(k,v), removeItem: k => store.delete(k) },
   });
   const orig = globalThis.fetch;
@@ -83,17 +96,27 @@ test("결과 페이지에서 이어진 공유에 원래 판을 연결하고 추�
   const ref = crypto.randomUUID();
   reportShare("demo", "COPY", ref);
   assert.equal(requests[0][1].refCode, code);
+  assert.equal(requests[0][1].referrerSource, "INSTAGRAM");
+  assert.equal("referrerSource" in requests[2][1], false);
+  assert.doesNotMatch(JSON.stringify([requests, [...store.values()]]), /instagram\.com|private|secret/);
   assert.equal(requests[2][1].sessionId, requests[0][1].sessionId);
   assert.equal(requests[3][1].entryId, entry);
   assert.equal(requests[3][1].playId, play);
   assert.equal(requests[3][1].refCode, ref);
   const url = "https://example.org/t/demo?x=1";
   assert.equal(sharedUrl(url, ref), url + "&via=" + ref);
+  const key = "wibble:audience:v1";
+  const previous = JSON.parse(store.get(key));
+  const last = Date.now() - 31 * 60_000;
+  store.set(key, JSON.stringify({ ...previous, created: last, last }));
+  recordVisit("SITE", crypto.randomUUID());
+  assert.notEqual(requests[4][1].sessionId, previous.sessionId);
+  assert.equal(requests[4][1].referrerSource, "UNKNOWN");
   setOptOut(true);
   assert.equal(optedOut(), true);
   recordVisit("SITE", crypto.randomUUID());
   reportShare("demo", "SHARE", ref);
-  assert.equal(requests.length, 4);
+  assert.equal(requests.length, 5);
   assert.equal(sharedUrl(url, ref), url);
   assert.deepEqual([...store.values()], ["1"]);
   setOptOut(false);
