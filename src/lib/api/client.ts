@@ -48,6 +48,7 @@ function buildUrl(path: string, query?: Record<string, QueryValue>) {
 type RequestOptions = {
   query?: Record<string, QueryValue>;
   accept?: string;
+  ifNoneMatch?: string;
   method?: "GET" | "POST" | "PUT" | "DELETE";
   body?: unknown;
   /** 서버 인증이 필요한 요청에만 서버 인증 헤더를 붙인다. */
@@ -56,9 +57,10 @@ type RequestOptions = {
   token?: string;
 };
 
-export async function request(path: string, { query, method = "GET", body, preview, token = process.env.WIBBLE_API_TOKEN, accept = "application/json" }: RequestOptions = {}) {
+export async function request(path: string, { query, method = "GET", body, preview, ifNoneMatch, token = process.env.WIBBLE_API_TOKEN, accept = "application/json" }: RequestOptions = {}) {
   const url = buildUrl(path, query);
   const headers: Record<string, string> = { Accept: accept };
+  if (ifNoneMatch) headers["If-None-Match"] = ifNoneMatch;
   if (preview) headers["X-Wibble-Preview"] = previewApiKey();
   if (token) headers.Authorization = `Bearer ${token}`;
   const payload = body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body);

@@ -5,7 +5,6 @@ import { DEFAULT_TEST_SORT } from "@/lib/site";
 import type { DurationSort } from "@/lib/test-duration";
 import { isValidId } from "@/lib/ids";
 import { ApiContractError, apiGet, apiGetOrNull, ApiRequestError, getPublicApiOrigin } from "./client";
-import { collectCatalog } from "./catalog-pages";
 import type { TestSummary } from "./schemas";
 import { ApiCategorySchema, ApiTestPageSchema, ApiTestSchema, toCategory, toTestDetail, toTestSummary } from "./wibble";
 
@@ -26,12 +25,13 @@ export type TestSort = "new" | "popular" | "all-time" | DurationSort;
 export type TestListQuery = {
   category?: string;
   sort?: TestSort;
+  page?: number;
+  q?: string;
 };
 type HomeRankingQuery = { sort: "popular" | "all-time"; limit: number };
 
 const TESTS = "/api/psychology-tests";
-/** 목록 API의 최대 페이지 크기. 검색·추천·배너는 첫 페이지만 사용한다. */
-const SCAN_SIZE = 100;
+export const PAGE_SIZE = 24;
 
 export async function getCategories() {
   await connection();
@@ -97,10 +97,10 @@ async function cachedGetTests(query: TestListQuery = {}) {
   cacheLife("minutes");
   cacheTag(cacheTags.tests);
   const sort = SORT_PARAMS[query.sort ?? DEFAULT_TEST_SORT];
-  const items = await collectCatalog((page) =>
-    apiGet(TESTS, ApiTestPageSchema, { ...sort, category: query.category, size: SCAN_SIZE, page }),
-  );
-  return items.map(toTestSummary);
+  const { items, hasNext } = await apiGet(TESTS, ApiTestPageSchema, {
+    ...sort, category: query.category, q: query.q, size: PAGE_SIZE, page: query.page ?? 0,
+  });
+  return { tests: items.map(toTestSummary), hasNext: !!hasNext };
 }
 
 async function cachedHomeRanking(query: HomeRankingQuery) {
@@ -120,23 +120,6 @@ async function cachedHomeRanking(query: HomeRankingQuery) {
 async function fetchTests(params: { sort: string; period?: string; category?: string; size: number }) {
   const { items } = await apiGet(TESTS, ApiTestPageSchema, { ...params, page: 0 });
   return items.map(toTestSummary);
-}
-
-export async function searchTests(q: string, limit = 30) {
-  await connection();
-  return cachedSearchTests(q, limit);
-}
-
-async function cachedSearchTests(q: string, limit = 30) {
-  "use cache";
-  cacheLife("minutes");
-  cacheTag(cacheTags.tests);
-  const keyword = q.trim().toLowerCase();
-  if (!keyword) return [];
-  // 서버에 검색 API가 없어 최신 목록에서 제목·설명·장르로 거른다
-  const tests = await fetchTests({ sort: "latest", size: SCAN_SIZE });
-  const matches = (t: TestSummary) => [t.title, t.description, ...t.genres].some((text) => text.toLowerCase().includes(keyword));
-  return tests.filter(matches).slice(0, limit);
 }
 
 export async function getTest(slug: string) {
@@ -163,10 +146,6 @@ async function cachedGetRecommendations(slug: string, limit = 4) {
   cacheLife("minutes");
   cacheTag(cacheTags.test(slug), cacheTags.tests);
   if (!isValidId(slug)) return [];
-  // 서버에 추천 API가 없어 최신 목록에서 같은 카테고리를 먼저 고른다
-  const tests = await fetchTests({ sort: "latest", size: SCAN_SIZE });
-  const current = tests.find((t) => t.slug === slug);
-  const others = tests.filter((t) => t.slug !== slug);
-  const related = (t: TestSummary) => (current?.categories.some((c) => t.categories.includes(c)) ? 0 : 1);
-  return others.sort((a, b) => related(a) - related(b)).slice(0, limit);
+  const { items } = await apiGet(TESTS, ApiTestPageSchema, { sort: "latest", related: slug, page: 0, size: limit });
+  return items.map(toTestSummary);
 }
