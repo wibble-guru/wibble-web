@@ -18,7 +18,7 @@ export function homeArtworkSource(
   }
   if (!isArtworkPath(path, slug, slot)) return undefined;
   // 내부 API는 사이트 프록시에 같은 변형만 요청한다.
-  return responsiveArtwork(widths, (width) => `${origin ?? ""}${path}?variant=home-${width}`);
+  return responsiveArtwork(widths, (width) => `${origin ?? ""}${path}?variant=home-${width}&revalidate=true`);
 }
 
 const HOME_ARTWORK = new Map<string, {

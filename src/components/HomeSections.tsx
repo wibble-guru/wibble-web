@@ -22,7 +22,7 @@ function bannerFor(test: TestSummary, priority: boolean) {
   const responsive = homeArtworkSource(origin, imageUrl, test.slug, usesCard ? "card" : "banner",
     usesCard ? test.cardImageWidths : test.bannerImageWidths);
   const fallback = uploaded && origin
-    ? `${origin}${imageUrl}${priority ? "?variant=home" : ""}`
+    ? `${origin}${imageUrl}?revalidate=true${priority ? "&variant=home" : ""}`
     : imageUrl;
 
   return {

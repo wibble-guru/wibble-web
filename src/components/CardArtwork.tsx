@@ -22,7 +22,7 @@ export function CardArtwork({ test, sizes, className, artworkOrigin, eager, prev
     return <picture><img {...props} alt="" srcSet={responsive.srcSet} sizes={sizes} /></picture>;
   }
   const uploaded = isArtworkPath(thumbnail);
-  const src = artworkOrigin && uploaded ? `${artworkOrigin}${thumbnail}` : thumbnail;
+  const src = artworkOrigin && uploaded ? `${artworkOrigin}${thumbnail}?revalidate=true` : thumbnail;
   return <Image src={src} alt="" fill sizes={sizes} loading={loading} className={className}
     unoptimized={preview || uploaded || isBundledArtworkPath(thumbnail)} />;
 }
