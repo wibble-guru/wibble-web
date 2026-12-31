@@ -10,16 +10,21 @@ import { isValidId } from "@/lib/ids";
  *   POST /api/tests/{slug}/starts  { entryId, playId }  → POST /api/psychology-tests/{slug}/starts
  * entryId·playId는 브라우저가 만든 UUID. 같은 값으로 재시도해도 서버가 한 번만 센다.
  */
-const BODIES = {
-  "share-links": z.object({ channel: z.literal("kakao") }),
-  events: z.strictObject({
+const eventBody = z.strictObject({
     kind: z.enum(eventKinds), eventId: z.uuid(), entryId: z.uuidv4().optional(),
     playId: z.uuidv4().optional(), refCode: z.uuidv4().optional(),
     channel: z.enum(["DEVICE", "INSTAGRAM"]).optional(),
     step: z.int().min(1).max(500).optional(), option: z.int().min(1).max(200).optional(),
     correct: z.boolean().optional(), elapsedMs: z.int().min(0).max(86_400_000).optional(),
     resultCode: z.string().regex(/^[가-힣a-zA-Z0-9][가-힣a-zA-Z0-9 .·_+%()/-]{0,59}$/).optional(),
-  }),
+  });
+
+const BODIES = {
+  "share-links": z.object({ channel: z.literal("kakao") }),
+  events: eventBody,
+  steps: z.array(eventBody.extend({
+    kind: z.enum(["STEP", "ANSWER"]), entryId: z.uuidv4(), step: z.int().min(1).max(500),
+  })).min(1).max(20),
   views: z.object({ entryId: z.uuid(), shareCode: z.uuid().optional() }),
   starts: z.object({ entryId: z.uuid(), playId: z.uuid() }),
 } as const;
@@ -30,7 +35,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/tests/[slug
   const { slug, event } = await ctx.params;
   if (!isValidId(slug) || !isEvent(event)) return new Response(null, { status: 404 });
 
-  if (event === "events" && !request.headers.get("content-type")?.startsWith("application/json")) {
+  const metric = event === "events" || event === "steps";
+  if (metric && !request.headers.get("content-type")?.startsWith("application/json")) {
     return new Response(null, { status: 415 });
   }
   const parsed = BODIES[event].safeParse(await request.json().catch(() => null));
@@ -44,7 +50,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/tests/[slug
       const code = z.object({ shareCode: z.uuid() }).parse(await res.json());
       return Response.json(code);
     }
-    await apiPost(`/api/psychology-tests/${slug}/${event}`, parsed.data, event === "events");
+    await apiPost(`/api/psychology-tests/${slug}/${event}`, parsed.data, metric);
     return new Response(null, { status: 204 });
   } catch (error) {
     const status = error instanceof ApiRequestError && error.status && error.status < 500 ? error.status : 502;

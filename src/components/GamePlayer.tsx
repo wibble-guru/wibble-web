@@ -3,7 +3,7 @@
 import { refreshViews } from "@/lib/live-views";
 import { sendYearResponse } from "@/lib/year-feedback";
 import { gameEvents } from "@/lib/game-events";
-import { kakaoReferral, optedOut, recordVisit, rememberResult, reportEvent } from "@/lib/analytics";
+import { flushSteps, kakaoReferral, optedOut, recordVisit, rememberResult, reportEvent } from "@/lib/analytics";
 import { useGameLaunch } from "./useGameLaunch";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
@@ -242,7 +242,15 @@ function GameFrame({ slug, title, gameUrl, theme, shareImage, onStart, onResult 
       }
     }
     window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
+    const onHidden = () => { if (document.visibilityState === "hidden") flushSteps(); };
+    window.addEventListener("pagehide", flushSteps);
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      window.removeEventListener("pagehide", flushSteps);
+      document.removeEventListener("visibilitychange", onHidden);
+      flushSteps();
+    };
   }, [gameUrl, onResult, router, slug, theme, title]);
 
   return (

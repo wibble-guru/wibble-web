@@ -49,6 +49,7 @@ export function optedOut() {
 }
 
 export function setOptOut(value: boolean) {
+  if (value) discardSteps();
   disabled = value;
   memory = undefined;
   active.clear();
@@ -124,12 +125,39 @@ export function rememberResult(slug: string, path: string) {
   if (context) context.resultPath = path.split("?")[0];
 }
 
+// 한 프레임의 같은 판만 묶는다. 브라우저 종료 시에도 기존 keepalive 전송과 재시도를 사용한다.
+type StepBuffer = {
+  slug: string; play: string; entry: string; items: object[]; timer: ReturnType<typeof setTimeout>;
+};
+let pending: StepBuffer | undefined;
+
+function discardSteps() {
+  if (!pending) return;
+  clearTimeout(pending.timer);
+  pending = undefined;
+}
+
+export function flushSteps() {
+  const batch = pending;
+  discardSteps();
+  if (batch && !optedOut()) void post("/api/tests/" + encodeURIComponent(batch.slug) + "/steps", batch.items);
+}
+
 export function reportEvent(slug: string, kind: EventKind, eventId: string, detail: Detail, entryId?: string) {
   if (optedOut()) return;
   if (entryId && (kind === "START" || kind === "READY")) active.set(slug, { entryId });
   if (entryId && kind === "COMPLETE") active.set(slug, { entryId, playId: eventId });
   if (kind !== "READY") identity();
-  void post("/api/tests/" + encodeURIComponent(slug) + "/events", { kind, eventId, entryId, ...detail });
+  const event = { kind, eventId, entryId, ...detail };
+  if (pending && (pending.slug !== slug || pending.play !== eventId || pending.entry !== entryId)) flushSteps();
+  if (entryId && (kind === "STEP" || kind === "ANSWER")) {
+    pending ??= { slug, play: eventId, entry: entryId, items: [], timer: setTimeout(flushSteps, 2000) };
+    pending.items.push(event);
+    if (pending.items.length >= 20) flushSteps();
+    return;
+  }
+  flushSteps();
+  void post("/api/tests/" + encodeURIComponent(slug) + "/events", event);
 }
 
 export function reportShare(slug: string, kind: "SHARE" | "COPY" | "KAKAO", refCode?: string) {
