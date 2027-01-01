@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SearchIcon } from "./icons";
 import { cx } from "@/lib/format";
-import { CONTACT_EMAIL, COPYRIGHT_YEAR, SITE_NAME, SITE_TAGLINE, SOCIAL_LINKS } from "@/lib/site";
+import { CONTACT_EMAIL, COPYRIGHT_YEAR, SITE_NAME, SITE_TAGLINE, SOCIAL_LINKS, YOUTUBE_URL } from "@/lib/site";
+import { topicPath } from "@/lib/topics";
 import { Logo } from "./Logo";
 
 /** 모바일 상단바 (홈·목록·검색). 데스크톱에서는 PcNav가 대신한다. */
@@ -23,7 +24,7 @@ export function MobileTitleBar({ left, title, right }: { left: ReactNode; title:
   return (
     <header className="flex h-[60px] shrink-0 items-center justify-between gap-3 px-4 md:hidden">
       {left}
-      <h1 className="truncate text-subtitle">{title}</h1>
+      <p className="truncate text-subtitle">{title}</p>
       {right ?? <span className="size-10" aria-hidden />}
     </header>
   );
@@ -49,6 +50,8 @@ export function Footer() {
         <hr className="hidden border-line md:block" />
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-caption text-ink-2 md:gap-5 md:text-label-s">
+            <li><Link href={topicPath("personality")} className="hover:underline">심리테스트 모음</Link></li>
+            <li><a href={YOUTUBE_URL} className="hover:underline" target="_blank" rel="noopener noreferrer">위블 유튜브</a></li>
             <li><Link href="/privacy" className="font-bold text-ink hover:underline">개인정보처리방침</Link></li>
             <li><Link href="/terms" className="hover:text-ink hover:underline">이용약관</Link></li>
             <li><Link href="/license" className="hover:text-ink hover:underline">라이선스</Link></li>

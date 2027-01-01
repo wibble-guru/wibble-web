@@ -36,13 +36,25 @@ pnpm dev
 
 | 경로 | 내용 |
 |---|---|
-| `/` | 오늘의 테스트 · 카테고리 · 새로 나온 테스트 · 이번 주 인기 TOP |
+| `/` | 오늘의 테스트 · 이번 주·역대 인기 순위 · 주제별 테스트 · 위블 이용 안내 |
+| `/topics/[slug]` | 주제별 선택 방법과 공개 게임 목록 |
 | `/tests?category=&sort=new\|popular` | 전체/인기 테스트 목록 |
 | `/search?q=` | 검색 |
 | `/t/[slug]` | 테스트 플레이 (모바일 전체 높이 / PC 16:9 · 처음부터 · 전체화면). 공포 테스트는 시작 전 경고 |
 | `/t/[slug]/result/[playId]?r=…` | 결과 카드(공포 테마는 어두운 톤) · 공유 · 추천. 결과 내용은 쿼리로 받음 (서버 저장 없음) |
 | `POST /api/revalidate` | 콘텐츠 변경 시 캐시 즉시 갱신 (docs/api.md) |
 | `/admin` | 어드민: 테스트 등록·수정(게임 주소·꾸밈 값·게임 미리보기), 카테고리 관리. 저장은 백엔드 어드민 API 필요 ([docs/admin-api.md](docs/admin-api.md)) |
+
+## Google 검색 확인
+
+`node scripts/check-google.mjs`로 운영 사이트맵에 포함된 모든 페이지의 초기 HTML을 검사한다.
+로컬에서는 `NEXT_PUBLIC_SITE_URL=https://www.wibble.guru`로 빌드한 뒤 실행 중인 서버 주소를 인자로 전달한다.
+예를 들어 `node scripts/check-google.mjs http://127.0.0.1:3000`을 사용한다.
+
+실제 색인 여부는 [Search Console](https://search.google.com/search-console?resource_id=https%3A%2F%2Fwww.wibble.guru%2F)의 URL 검사에서 확인한다.
+홈과 `/topics/personality`의 사용자 선언 표준 URL과 Google이 선택한 표준 URL을 비교한다.
+검색 실적은 국내 웹 검색에서 정확한 검색어 `심리테스트`와 브랜드 검색어 `위블`, `wibble`을 분리해
+노출수·클릭수·CTR·평균 게재순위를 같은 기간 단위로 비교한다. 데이터가 없는 기간을 0위로 기록하지 않는다.
 
 ## 구조
 

@@ -1,7 +1,9 @@
 import type { TestSort } from "./api/queries";
 
 export const SITE_NAME = "Wibble";
-export const SITE_DESCRIPTION = "위블에서 선택에 따라 결과가 달라지는 심리테스트와 스토리 게임을 즐겨 보세요. 상식 퀴즈, 사투리 고사, 오늘의 운세도 바로 시작할 수 있어요.";
+export const SITE_TITLE = "무료 심리테스트 모음 | 위블(Wibble)";
+export const SITE_DESCRIPTION = "위블(Wibble)은 게임으로 성격과 연애 유형, 취향을 알아보는 무료 심리테스트 사이트예요. 회원가입 없이 바로 시작하고 친구와 결과를 비교해 보세요.";
+export const YOUTUBE_URL = "https://www.youtube.com/@wibble-guru";
 
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
@@ -32,5 +34,5 @@ export const COPYRIGHT_YEAR = 2026;
 export const SOCIAL_LINKS: { id: "x" | "kakao" | "instagram"; label: string; href: string | null }[] = [
   { id: "x", label: "X", href: null },
   { id: "kakao", label: "카카오톡 채널", href: null },
-  { id: "instagram", label: "인스타그램", href: null },
+  { id: "instagram", label: "인스타그램", href: "https://www.instagram.com/wibble.guru/" },
 ];

@@ -17,7 +17,7 @@ type Props = PageProps<"/t/[slug]">;
 // 검색 제목에 플레이 방식을 보완하되 기존 공유 카드 문구는 유지한다.
 const searchTitles = new Map([
   ["mind-mart", "내 마음의 편의점 · 장바구니 성격 테스트"],
-  ["love-gem", "내 사랑의 원석 찾기 · 연애 유형과 궁합 테스트"],
+  ["love-gem", "내 사랑의 원석 찾기 · 연애 심리테스트와 원석 궁합"],
   ["common-sense-quiz", "기본 상식 퀴즈 20문제와 정답 해설"],
   ["life-shop", "인생 상점 · 100억으로 알아보는 가치관 테스트"],
   ["year-guess", "추억으로 나이 맞히기 · 출생연도 테스트"],
@@ -64,6 +64,7 @@ async function TestView({ params }: Pick<Props, "params">) {
     <>
       <JsonLd data={{
         "@type": "Game", name: test.title, description: test.description,
+        isPartOf: { "@id": absoluteUrl("/#website") }, isAccessibleForFree: true,
         url: absoluteUrl(testPath(test.slug)), image: shareImageFor(test).url, inLanguage: "ko",
       }} />
       <MobileTitleBar
@@ -71,9 +72,8 @@ async function TestView({ params }: Pick<Props, "params">) {
         left={<Link href="/" aria-label="홈으로" className="icon-btn"><ChevronLeftIcon /></Link>}
       />
       <main className="container-page flex flex-col gap-6 max-md:px-3 md:mt-10">
-        <h1 className="sr-only">{test.title}</h1>
         <GamePlayer slug={test.slug} title={test.title} gameUrl={test.gameUrl} theme={test.theme} shareImage={shareImageFor(test)} />
-        <div className="grid items-start gap-4 md:grid-cols-2 md:gap-5">
+        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5">
           <TestInfo test={test} />
           <Suspense fallback={<RowListSkeleton count={3} />}>
             <Recommendations slug={test.slug} />

@@ -17,9 +17,9 @@ function imageHosts(): RemotePattern[] {
   });
 }
 
-// Next 기본 목록 + 카카오톡 링크 미리보기 봇: 이 봇들은 메타데이터를 스트리밍 없이 <head>에서 받는다.
+// Googlebot도 동적 페이지의 canonical을 최초 HTML의 <head>에서 읽도록 한다.
 const LIMITED_BOTS =
-  /[\w-]+-Google|Google-[\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|kakaotalk-scrap|Daumoa|OAI-SearchBot|ChatGPT-User|PerplexityBot|Claude-SearchBot/i;
+  /[\w-]+-Google|Google-[\w-]+|Googlebot|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|kakaotalk-scrap|Daumoa|OAI-SearchBot|ChatGPT-User|PerplexityBot|Claude-SearchBot/i;
 
 const nextConfig: NextConfig = {
   experimental: { serverActions: { bodySizeLimit: "3mb" } },

@@ -1,9 +1,17 @@
+// 선택 방식과 결과를 미리 비교할 수 있도록 공개 게임에만 붙이는 안내 문구
+export const psychologyTests = new Map([
+  ["mind-mart", "성격 테스트 · 나만의 영수증"],
+  ["love-gem", "연애 심리테스트 · 원석 궁합"],
+  ["life-shop", "가치관 테스트 · 100억 쓰기"],
+  ["excuse-test", "상황별 심리테스트 · 핑계 유형"],
+]);
+
 export const topics = [
   {
-    slug: "personality", title: "성격 심리테스트",
-    question: "내 성격과 가치관을 어떻게 알아볼 수 있나요?",
-    answer: "야식을 담는 습관이 궁금하면 내 마음의 편의점에서 아홉 가지를 골라 보세요. 돈과 시간 중 무엇을 더 아끼는지 궁금하면 인생 상점에서 100억을 써 보세요. 두 영수증을 비교하면 일상과 상상 속 선택이 어떻게 다른지 알 수 있어요.",
-    games: ["mind-mart", "life-shop", "excuse-test", "love-gem"],
+    slug: "personality", title: "성격·연애 심리테스트 모음",
+    question: "어떤 심리테스트부터 해 볼까요?",
+    answer: "평소 성격이 궁금하면 편의점에서 야식을 고르고, 연애 유형이 궁금하면 좋아하는 사람과의 이야기를 시작해 보세요. 각자 받은 영수증이나 원석을 친구와 비교해 볼 수 있어요.",
+    games: [...psychologyTests.keys()],
   },
   {
     slug: "taste", title: "취향 테스트",
