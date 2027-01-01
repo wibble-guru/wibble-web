@@ -24,9 +24,10 @@ const suitCommon = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${SITE_NAME} · ${SITE_DESCRIPTION}`, template: `%s | ${SITE_NAME}` },
+  title: { default: `${SITE_NAME} · 게임으로 즐기는 유형 테스트`, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   openGraph: { type: "website", locale: "ko_KR", siteName: SITE_NAME, title: SITE_NAME, description: SITE_DESCRIPTION },
+  robots: { googleBot: { "max-image-preview": "large" } },
   twitter: { card: "summary_large_image" },
 };
 
