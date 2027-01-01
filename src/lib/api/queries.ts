@@ -149,3 +149,15 @@ async function cachedGetRecommendations(slug: string, limit = 4) {
   const { items } = await apiGet(TESTS, ApiTestPageSchema, { sort: "latest", related: slug, page: 0, size: limit });
   return items.map(toTestSummary);
 }
+
+/** 사이트맵과 주제 목록은 공개 카탈로그의 동일한 페이지 캐시를 공유한다. */
+export async function getPublicCatalog() {
+  const tests = new Map<string, TestSummary>();
+  for (let page = 0; ; page++) {
+    const result = await getTests({ sort: "new", page });
+    const before = tests.size;
+    for (const test of result.tests) tests.set(test.slug, test);
+    if (!result.hasNext) return tests;
+    if (tests.size === before) throw new Error("공개 테스트 목록이 다음 페이지로 진행되지 않습니다.");
+  }
+}

@@ -8,11 +8,25 @@ import { getPublicApiOrigin } from "@/lib/api/client";
 import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
 import { DEFAULT_TEST_SORT, testsPath } from "@/lib/site";
 import { isDurationSort } from "@/lib/test-duration";
-import { pageIndex } from "@/lib/api/catalog-pages";
+import { catalogHref, pageIndex } from "@/lib/api/catalog-pages";
 import { CatalogPager } from "@/components/CatalogPager";
 import { SortLink } from "./SortLink";
 
-export const metadata: Metadata = { title: "전체 테스트" };
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const sp = await searchParams;
+  const page = pageIndex(sp.page);
+  const category = first(sp.category);
+  const sort = toSort(first(sp.sort));
+  const { tests } = await getTests({ sort, category, page });
+  const label = category && (await getCategories()).find((c) => c.slug === category)?.name;
+  if (!tests.length || (category && !label) || sort !== DEFAULT_TEST_SORT) {
+    return { title: label || "전체 테스트", robots: { index: false, follow: true } };
+  }
+  const title = (label ? label + " 테스트" : "전체 테스트") + (page ? " · " + (page + 1) + "페이지" : "");
+  const description = tests.slice(0, 4).map((test) => test.title).join(", ") + " 등 위블의 테스트와 게임을 최신순으로 만나 보세요.";
+  const url = catalogHref(testsPath(sort, category), page);
+  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url } };
+}
 
 // 방문한 정렬·카테고리 조합만 클라이언트 라우터에서 5분간 재사용한다.
 export const unstable_dynamicStaleTime = 300;
