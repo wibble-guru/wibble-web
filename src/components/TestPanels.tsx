@@ -1,3 +1,4 @@
+import { Breadcrumbs } from "./Breadcrumbs";
 import { getRecommendations } from "@/lib/api/queries";
 import type { TestDetail } from "@/lib/api/schemas";
 import { formatCompactCount } from "@/lib/format";
@@ -22,10 +23,11 @@ export function TestInfo({ test }: { test: TestDetail }) {
   const horror = isHorror(test);
   const share = sharePreviewFor(test.slug) ?? test;
   return (
-    <section className="flex flex-col gap-4 rounded-xl bg-surface p-6 md:p-8">
+    <section className="flex flex-col gap-4 rounded-xl bg-surface p-6 [overflow-wrap:anywhere] md:p-8">
+      <Breadcrumbs name={test.title} path={testPath(test.slug)} />
       <TestThumb test={test} emojiSize={44} sizes="88px" className="size-[72px] rounded-xl md:size-[88px]" />
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="text-title-2 md:text-title-1">{test.title}</h2>
+        <h1 className="text-title-2 md:text-title-1">{test.title}</h1>
         {horror && <HorrorBadge />}
       </div>
       {test.description && <p className="whitespace-pre-line text-body text-ink-2">{test.description}</p>}

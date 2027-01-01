@@ -9,6 +9,7 @@ import { getCategories, getTests, type TestSort } from "@/lib/api/queries";
 import { DEFAULT_TEST_SORT, testsPath } from "@/lib/site";
 import { isDurationSort } from "@/lib/test-duration";
 import { catalogHref, pageIndex } from "@/lib/api/catalog-pages";
+import { TopicLinks } from "@/components/TopicLinks";
 import { CatalogPager } from "@/components/CatalogPager";
 import { SortLink } from "./SortLink";
 
@@ -70,6 +71,12 @@ async function TestsBody({ searchParams }: Pick<Props, "searchParams">) {
         <TestGrid tests={shown} catalog />
       )}
       {known && <CatalogPager href={testsPath(sort, category)} page={page} hasNext={hasNext} />}
+      {!category && !page && sort === DEFAULT_TEST_SORT && (
+        <section className="mt-8 flex flex-col gap-4">
+          <h2 className="text-title-3 md:text-title-2">주제별 테스트</h2>
+          <TopicLinks />
+        </section>
+      )}
     </>
   );
 }
