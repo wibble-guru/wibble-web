@@ -7,7 +7,7 @@ import { topicPath, topics } from "@/lib/topics";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const catalog = await getPublicCatalog();
-  const paths = ["/", "/tests"];
+  const paths = ["/", "/tests", "/guide"];
   for (let page = 1; page * PAGE_SIZE < catalog.size; page++) {
     paths.push(catalogHref("/tests", page));
   }

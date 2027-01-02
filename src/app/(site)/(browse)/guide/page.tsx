@@ -1,7 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { absoluteUrl, CONTACT_EMAIL, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SOCIAL_LINKS, YOUTUBE_URL } from "@/lib/site";
+import { JsonLd } from "@/components/JsonLd";
+import { TopicLinks } from "@/components/TopicLinks";
+import { absoluteUrl, SITE_DESCRIPTION } from "@/lib/site";
 import { topicPath } from "@/lib/topics";
-import { JsonLd } from "./JsonLd";
 
 const questions = [
   {
@@ -21,10 +23,28 @@ const questions = [
   },
 ];
 
-export function HomeGuide() {
+export const metadata: Metadata = {
+  title: "위블 이용 안내와 주제별 테스트",
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/guide" },
+};
+
+export default function GuidePage() {
+  const url = absoluteUrl("/guide");
   return (
-    <section className="flex flex-col gap-4" id="guide">
-      <h2 className="text-title-3 md:text-title-2">위블 이용 안내</h2>
+    <article className="flex flex-col gap-5 py-4">
+      <JsonLd data={{
+        "@type": "FAQPage", "@id": url, url, inLanguage: "ko",
+        mainEntity: questions.map(({ id, question, answer }) => ({
+          "@type": "Question", "@id": url + "#" + id, name: question,
+          acceptedAnswer: { "@type": "Answer", text: answer },
+        })),
+      }} />
+      <h1 className="text-title-1">위블 이용 안내</h1>
+      <p className="text-body text-ink-2">{SITE_DESCRIPTION}</p>
+      <h2 className="text-title-3 md:text-title-2">주제별 테스트</h2>
+      <TopicLinks />
+      <h2 className="text-title-3 md:text-title-2">자주 묻는 질문</h2>
       <div className="divide-y divide-line rounded-xl bg-surface px-5 md:px-7">
         {questions.map(({ id, question, answer, link, label }) => (
           <details id={id} key={id} className="group scroll-mt-24 py-4 md:py-5">
@@ -37,34 +57,6 @@ export function HomeGuide() {
           </details>
         ))}
       </div>
-    </section>
+    </article>
   );
-}
-
-export function HomeData() {
-  const url = absoluteUrl("/");
-  const publisher = { "@id": url + "#publisher" };
-  const website = { "@id": url + "#website" };
-  return <JsonLd data={{ "@graph": [
-    {
-      ...publisher, "@type": "Organization", name: SITE_NAME, alternateName: "위블", url,
-      logo: absoluteUrl("/wibble-logo.png"), email: CONTACT_EMAIL,
-      sameAs: [...SOCIAL_LINKS.flatMap(({ href }) => href ? [href] : []), YOUTUBE_URL],
-    },
-    {
-      ...website, "@type": "WebSite", url, name: SITE_NAME, alternateName: "위블",
-      inLanguage: "ko", description: SITE_DESCRIPTION, publisher,
-    },
-    {
-      "@type": "WebPage", "@id": url + "#webpage", url, name: SITE_TITLE, description: SITE_DESCRIPTION,
-      inLanguage: "ko", isPartOf: website, isAccessibleForFree: true, hasPart: { "@id": url + "#guide" },
-    },
-    {
-      "@type": "FAQPage", "@id": url + "#guide", url: url + "#guide", inLanguage: "ko",
-      mainEntity: questions.map(({ id, question, answer }) => ({
-        "@type": "Question", "@id": url + "#" + id, name: question,
-        acceptedAnswer: { "@type": "Answer", text: answer },
-      })),
-    },
-  ] }} />;
 }

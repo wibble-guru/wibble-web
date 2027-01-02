@@ -51,6 +51,7 @@ export function Footer() {
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <ul className="flex flex-wrap gap-x-3.5 gap-y-1.5 text-caption text-ink-2 md:gap-5 md:text-label-s">
             <li><Link href={topicPath("personality")} className="hover:underline">심리테스트 모음</Link></li>
+            <li><Link href="/guide" className="hover:underline">이용 안내</Link></li>
             <li><a href={YOUTUBE_URL} className="hover:underline" target="_blank" rel="noopener noreferrer">위블 유튜브</a></li>
             <li><Link href="/privacy" className="font-bold text-ink hover:underline">개인정보처리방침</Link></li>
             <li><Link href="/terms" className="hover:text-ink hover:underline">이용약관</Link></li>
