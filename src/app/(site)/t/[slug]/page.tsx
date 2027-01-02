@@ -1,3 +1,4 @@
+import { guides } from "@/lib/game-guides";
 import { JsonLd } from "@/components/JsonLd";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,12 +30,13 @@ const searchTitles = new Map([
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const test = await getTest((await params).slug);
   if (!test) return { title: "테스트를 찾을 수 없어요" };
+  const guide = guides.get(test.slug);
   const preview = sharePreviewFor(test.slug);
-  if (preview) return { ...shareMetadata(preview), title: searchTitles.get(test.slug) ?? preview.title };
+  if (preview) return { ...shareMetadata(preview), description: guide ?? preview.description, title: searchTitles.get(test.slug) ?? preview.title };
   const path = testPath(test.slug);
   return {
     title: test.title,
-    description: test.description,
+    description: guide ?? test.description,
     alternates: { canonical: path },
     openGraph: {
       title: test.title,
@@ -63,7 +65,7 @@ async function TestView({ params }: Pick<Props, "params">) {
   return (
     <>
       <JsonLd data={{
-        "@type": "Game", name: test.title, description: test.description,
+        "@type": "Game", name: test.title, description: guides.get(test.slug) ?? test.description,
         isPartOf: { "@id": absoluteUrl("/#website") }, isAccessibleForFree: true,
         url: absoluteUrl(testPath(test.slug)), image: shareImageFor(test).url, inLanguage: "ko",
       }} />
