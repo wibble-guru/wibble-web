@@ -21,7 +21,13 @@ function history(now: number) {
     if (Array.isArray(stored)) memory = stored;
   } catch { /* 저장소가 막힌 경우 탭 메모리를 사용한다. */ }
   return memory.filter(a => typeof a?.slug === "string" && Number.isFinite(a.time)
-    && a.time <= now && now - a.time < 30 * day);
+    && a.time <= now && now - a.time < 30 * day)
+    .filter((a, i, events) => {
+      // 이전 버전은 한 이벤트를 연달아 두 번 저장했다. 노출과 상세 방문은 그대로 유지한다.
+      const previous = events[i - 1];
+      return !previous || a.action === "SEEN" || a.action === "DETAIL" || previous.slug !== a.slug
+        || previous.action !== a.action || Math.abs(a.time - previous.time) > 100;
+    });
 }
 
 export function remember(slug: string, action: Action, time = Date.now()) {

@@ -170,7 +170,6 @@ export function reportEvent(slug: string, kind: EventKind, eventId: string, deta
   if (kind !== "READY") identity();
   const event = { kind, eventId, entryId, ...detail };
   if (pending && (pending.slug !== slug || pending.play !== eventId || pending.entry !== entryId)) flushSteps();
-  if (kind === "START" || kind === "COMPLETE" || kind === "SHARE") remember(slug, kind);
   if (entryId && (kind === "STEP" || kind === "ANSWER")) {
     pending ??= { slug, play: eventId, entry: entryId, items: [], timer: setTimeout(flushSteps, 2000) };
     pending.items.push(event);

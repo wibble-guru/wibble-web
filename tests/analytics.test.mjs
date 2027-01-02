@@ -90,6 +90,8 @@ test("결과 페이지에서 이어진 공유에 원래 판을 연결하고 추�
   });
   recordVisit("DETAIL", entry, "demo");
   reportEvent("demo", "COMPLETE", play, {}, entry);
+  const records = JSON.parse(store.get("wibble:recommendations:v1"));
+  assert.deepEqual(records.map(r => r.action), ["DETAIL", "COMPLETE"]);
   location.pathname = "/t/demo/result/123";
   rememberResult("demo", location.pathname + "?result=1");
   recordVisit("RESULT", crypto.randomUUID(), "demo");
