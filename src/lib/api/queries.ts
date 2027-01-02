@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { cacheLife, cacheTag } from "next/cache";
 import { connection } from "next/server";
 import { DEFAULT_TEST_SORT } from "@/lib/site";
@@ -159,5 +160,18 @@ export async function getPublicCatalog() {
     for (const test of result.tests) tests.set(test.slug, test);
     if (!result.hasNext) return tests;
     if (tests.size === before) throw new Error("공개 테스트 목록이 다음 페이지로 진행되지 않습니다.");
+  }
+}
+
+export async function nextGames(source: string) {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(cacheTags.tests);
+  try {
+    return await apiGet("/api/analytics/next-games", z.array(z.string()).max(12), { source });
+  } catch (error) {
+    if (!(error instanceof ApiRequestError || error instanceof ApiContractError)) throw error;
+    cacheLife("seconds");
+    return [];
   }
 }

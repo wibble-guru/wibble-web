@@ -1,5 +1,5 @@
 import { Breadcrumbs } from "./Breadcrumbs";
-import { getHomeRanking, getRecommendations } from "@/lib/api/queries";
+import { getHomeRanking, getRecommendations, nextGames } from "@/lib/api/queries";
 import type { TestDetail } from "@/lib/api/schemas";
 import { formatCompactCount } from "@/lib/format";
 import { sharePreviewFor, sharePreviewImage } from "@/lib/share-preview";
@@ -53,9 +53,9 @@ export function TestInfo({ test }: { test: TestDetail }) {
 
 /** "이런 테스트는 어때요?" — 행 목록(테스트 화면) 또는 카드 그리드(결과 화면) */
 export async function Recommendations({ slug, categories, layout = "rows" }: { slug: string; categories: string[]; layout?: "rows" | "cards" }) {
-  const [tests, weekly] = await Promise.all([
-    getRecommendations(slug, 100), getHomeRanking({ sort: "popular", limit: 10 }),
+  const [tests, weekly, next] = await Promise.all([
+    getRecommendations(slug, 100), getHomeRanking({ sort: "popular", limit: 10 }), nextGames(slug),
   ]);
   if (!tests.length) return null;
-  return <RecommendedTests key={slug + layout} signals={{ categories, weekly: weekly?.map(t => t.slug) ?? [] }} pool={tests} source={slug} layout={layout} />;
+  return <RecommendedTests key={slug + layout} signals={{ categories, next, weekly: weekly?.map(t => t.slug) ?? [] }} pool={tests} source={slug} layout={layout} />;
 }
