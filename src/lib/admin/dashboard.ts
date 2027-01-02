@@ -397,3 +397,30 @@ export function stepCsv(game: Game, period: Period, rows: ReturnType<typeof step
       Array.from(s.options, ([key,n]) => choiceLabel(game.slug,key) + " " + n + "건").join(" / ")]),
   ]);
 }
+
+export function recommendationStats(data: GrowthData) {
+  const report = data.recommendations;
+  if (!report) return null;
+  const totals = { impressions: 0, clicks: 0, starts: 0, finishes: 0, repeats: 0 };
+  const covered = new Set<string>();
+  for (const card of report.cards) {
+    for (const key of Object.keys(totals) as (keyof typeof totals)[]) totals[key] += card[key];
+    covered.add(card.target);
+  }
+  const completions = report.paths.reduce((sum,p) => sum + p.plays, 0);
+  const paths = report.paths.filter(p => p.target);
+  const continued = paths.reduce((sum,p) => sum + p.plays, 0);
+  return { ...totals, paths, completions, continued, coverage: covered.size,
+    clickRate: ratio(totals.clicks, totals.impressions), startRate: ratio(totals.starts, totals.clicks),
+    finishRate: ratio(totals.finishes, totals.starts), repeatRate: ratio(totals.repeats, totals.impressions),
+    continuationRate: ratio(continued, completions), playsPerPlayer: ratio(report.players.plays, report.players.players) };
+}
+
+export function recommendationCsv(data: GrowthData) {
+  const names = new Map(data.games.map(g => [g.slug, g.title]));
+  return csvFile([
+    ["시작일","종료일","추천 위치","출발 테스트","추천 테스트","노출","클릭","시작","완료"],
+    ...(data.recommendations?.cards ?? []).map(c => [data.from,data.to,c.placement === "RESULT" ? "결과" : "상세",
+      names.get(c.source) ?? c.source, names.get(c.target) ?? c.target, c.impressions,c.clicks,c.starts,c.finishes]),
+  ]);
+}
