@@ -40,7 +40,7 @@ const errors = [];
 for (const url of urls) {
   assert.equal(new URL(url).origin, site);
   const path = url.slice(site.length);
-  assert.match(path, /^\/(?:tests(?:\?page=\d+)?|(?:topics|t)\/[a-z0-9_-]+)?$/i);
+  assert.match(path, /^\/(?:tests(?:\?page=\d+)?|topics\/[a-z0-9_-]+|t\/[a-z0-9_-]+(?:\/types(?:\/[a-z0-9-]+)?)?)?$/i);
   try {
     const html = await read(path);
     const head = html.split("</head>")[0];
@@ -58,7 +58,7 @@ for (const url of urls) {
     if (path.startsWith("/topics/") || path.startsWith("/t/")) {
       const trail = data.find((node) => node["@type"] === "BreadcrumbList");
       assert.equal(trail.itemListElement.at(-1).item, url);
-      const type = path.startsWith("/topics/") ? "CollectionPage" : "Game";
+      const type = path.startsWith("/topics/") || path.endsWith("/types") ? "CollectionPage" : path.includes("/types/") ? "WebPage" : "Game";
       assert.ok(data.some((node) => node["@type"] === type && node.url === url && node.isPartOf["@id"] === site + "/#website"));
     }
   } catch (error) {

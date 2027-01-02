@@ -1,3 +1,4 @@
+import { typesFor, typesPath } from "@/lib/result-types";
 import Link from "next/link";
 import { guides } from "@/lib/game-guides";
 import { topics, topicPath } from "@/lib/topics";
@@ -23,6 +24,7 @@ export function shareImageFor(test: TestDetail, override?: string | null) {
 
 /** 테스트 소개 + 공유 */
 export function TestInfo({ test }: { test: TestDetail }) {
+  const profiles = typesFor(test.slug);
   const guide = guides.get(test.slug);
   const related = topics.filter((topic) => topic.games.includes(test.slug));
   const horror = isHorror(test);
@@ -48,6 +50,11 @@ export function TestInfo({ test }: { test: TestDetail }) {
           <h2 className="text-subtitle">어떻게 플레이하나요?</h2>
           <p className="text-body text-ink-2">{guide}</p>
         </div>
+      )}
+      {profiles && (
+        <Link className="text-label font-bold text-primary hover:underline" href={typesPath(test.slug)}>
+          결과 유형 {profiles.length}가지 미리 보기 →
+        </Link>
       )}
       {related.length > 0 && (
         <nav aria-label="관련 주제" className="flex flex-wrap gap-2">
