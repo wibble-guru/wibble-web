@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { TestSummary } from "@/lib/api/schemas";
-import { optedOut } from "@/lib/analytics";
+import { optedOut, trackCard } from "@/lib/analytics";
 import { choose, remember } from "@/lib/recommendations";
 import { SlideRail } from "./SlideRail";
 import { RAIL_THUMB_CENTER, RankRow, TestCard } from "./TestBits";
@@ -21,17 +21,53 @@ export function RecommendedTests({ pool, source, layout }: {
   }, [pool, source, limit]);
 
   useEffect(() => {
-    if (!tests.length || optedOut() || !window.IntersectionObserver) return;
-    const observer = new IntersectionObserver(entries => {
+    const section = panel.current;
+    if (!section || !tests.length || optedOut()) return;
+    const cards = new Map<Element, Parameters<typeof trackCard>[0]>();
+    const visible = new Set<Element>();
+    const seen = new Set<Element>();
+    function show(el: Element) {
+      const card = cards.get(el);
+      if (!card || seen.has(el) || optedOut() || document.hidden) return;
+      seen.add(el);
+      remember(card.target, "SEEN");
+      trackCard(card, false);
+    }
+    const observer = window.IntersectionObserver && new IntersectionObserver(entries => {
       for (const e of entries) {
-        if (e.intersectionRatio < 0.5 || optedOut()) continue;
-        observer.unobserve(e.target);
-        remember((e.target as HTMLElement).dataset.test!, "SEEN");
+        if (e.intersectionRatio < 0.5) visible.delete(e.target);
+        else {
+          visible.add(e.target);
+          show(e.target);
+        }
       }
     }, { threshold: 0.5 });
-    panel.current?.querySelectorAll("[data-test]").forEach(el => observer.observe(el));
-    return () => observer.disconnect();
-  }, [tests]);
+    section.querySelectorAll<HTMLElement>("[data-test]").forEach((el, i) => {
+      cards.set(el, {
+        cardId: crypto.randomUUID(), target: el.dataset.test!, source, slot: i + 1,
+        placement: layout === "rows" ? "DETAIL" : "RESULT",
+      });
+      observer?.observe(el);
+    });
+    function click(event: MouseEvent) {
+      const el = event.target instanceof Element && event.target.closest("a")?.closest("[data-test]");
+      if (!el || event.button > 1) return;
+      const card = cards.get(el);
+      if (!card) return;
+      show(el);
+      trackCard(card, true, !(event.metaKey || event.ctrlKey || event.shiftKey || event.button));
+    }
+    const resume = () => visible.forEach(show);
+    document.addEventListener("visibilitychange", resume);
+    section.addEventListener("click", click, true);
+    section.addEventListener("auxclick", click, true);
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", resume);
+      section.removeEventListener("click", click, true);
+      section.removeEventListener("auxclick", click, true);
+    };
+  }, [tests, source, layout]);
   return (
     <section ref={panel} className="flex flex-col gap-4 rounded-xl bg-surface p-6">
       <h2 className="text-title-3">이런 테스트는 어때요?</h2>
