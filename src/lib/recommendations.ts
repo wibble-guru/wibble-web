@@ -29,7 +29,7 @@ export function remember(slug: string, action: Action, time = Date.now()) {
   try { localStorage.setItem(key, JSON.stringify(memory)); } catch {}
 }
 
-export type Signals = { categories: string[]; weekly: string[] };
+export type Signals = { categories: string[]; weekly: string[]; next?: string[] };
 const empty: Signals = { categories: [], weekly: [] };
 
 export function preferences(events: Activity[], categories: Map<string, string[]>, now: number) {
@@ -66,9 +66,11 @@ export function selectTests(pool: TestSummary[], source: string, limit: number, 
     const preference = Math.max(0, ...test.categories.map(c => taste.get(c) ?? 0)) / peak;
     const weekly = signals.weekly.indexOf(test.slug);
     const repeats = actions.filter(e => e.action === "SEEN").length;
-    const score = 25 * preference + (related ? 20 : 0) + (weekly < 0 ? 0 : 15 / (weekly + 1))
+    const position = signals.next?.indexOf(test.slug) ?? -1;
+    const transition = position < 0 ? 0 : 20 / (position + 1);
+    const score = transition + 25 * preference + (related ? 20 : 0) + (weekly < 0 ? 0 : 15 / (weekly + 1))
       + (test.isNew ? 10 : 0) + (seen ? -Math.min(60, 15 * repeats) : 10);
-    return { test, tier, last: done?.time ?? seen?.time ?? 0, related, preference, score };
+    return { test, tier, last: done?.time ?? seen?.time ?? 0, related, preference, score, transition };
   });
   const picked: TestSummary[] = [];
   while (picked.length < limit && ranked.length) {
@@ -83,7 +85,7 @@ export function selectTests(pool: TestSummary[], source: string, limit: number, 
       if (picked.length === limit - 1) return used.includes(r.test.categories[0]) ? 0 : 40;
       if (!picked.length) return r.score + (r.related ? 50 : 0);
       if (picked.length === 1) return r.score + r.preference * 40;
-      return r.score;
+      return r.score + 4 * r.transition;
     };
     const best = Math.max(...choices.map(value));
     const top = choices.filter(r => value(r) >= best - 15);
