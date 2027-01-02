@@ -116,6 +116,7 @@ export function trackCard(card: Card, clicked: boolean, sameTab = true) {
 export function recordVisit(page: "SITE" | "DETAIL" | "RESULT", entryId: string, slug?: string) {
   if (optedOut()) return;
   const { visitorId, sessionId, newSession } = identity();
+  if (page === "DETAIL" && slug) remember(slug, "DETAIL");
   const pending = pendingCard;
   pendingCard = undefined;
   if (pending && page === "DETAIL" && pending.card.target === slug && Date.now() - pending.time < 60_000) {
@@ -163,13 +164,13 @@ export function flushSteps() {
 
 export function reportEvent(slug: string, kind: EventKind, eventId: string, detail: Detail, entryId?: string) {
   if (optedOut()) return;
-  if (kind === "START" || kind === "COMPLETE") remember(slug, kind);
+  if (kind === "START" || kind === "COMPLETE" || kind === "SHARE") remember(slug, kind);
   if (entryId && (kind === "START" || kind === "READY")) active.set(slug, { entryId });
   if (entryId && kind === "COMPLETE") active.set(slug, { entryId, playId: eventId });
   if (kind !== "READY") identity();
   const event = { kind, eventId, entryId, ...detail };
   if (pending && (pending.slug !== slug || pending.play !== eventId || pending.entry !== entryId)) flushSteps();
-  if (kind === "START" || kind === "COMPLETE") remember(slug, kind);
+  if (kind === "START" || kind === "COMPLETE" || kind === "SHARE") remember(slug, kind);
   if (entryId && (kind === "STEP" || kind === "ANSWER")) {
     pending ??= { slug, play: eventId, entry: entryId, items: [], timer: setTimeout(flushSteps, 2000) };
     pending.items.push(event);

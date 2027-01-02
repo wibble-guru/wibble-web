@@ -2,7 +2,7 @@ import type { TestSummary } from "./api/schemas";
 
 const day = 86_400_000;
 const key = "wibble:recommendations:v1";
-type Action = "START" | "COMPLETE" | "SEEN";
+type Action = "DETAIL" | "SHARE" | "START" | "COMPLETE" | "SEEN";
 type Activity = { slug: string; action: Action; time: number };
 type Snapshot = { page: string; items: string[]; time: number };
 let memory: Activity[] = [];
@@ -27,6 +27,26 @@ function history(now: number) {
 export function remember(slug: string, action: Action, time = Date.now()) {
   memory = [...history(time), { slug, action, time }].slice(-600);
   try { localStorage.setItem(key, JSON.stringify(memory)); } catch {}
+}
+
+export type Signals = { categories: string[]; weekly: string[] };
+const empty: Signals = { categories: [], weekly: [] };
+
+export function preferences(events: Activity[], categories: Map<string, string[]>, now: number) {
+  const weights = { DETAIL: 1, START: 2, COMPLETE: 5, SHARE: 8, SEEN: 0 };
+  const scores = new Map<string, number>();
+  const started = new Set<string>();
+  for (const { slug, action, time } of events) {
+    if (!Object.hasOwn(weights, action) || action === "SEEN") continue;
+    const points = action === "START" && started.has(slug) ? 4 : weights[action];
+    if (action === "START") started.add(slug);
+    const tags = categories.get(slug) ?? [];
+    for (const tag of tags) {
+      const score = points * Math.pow(0.5, (now - time) / (7 * day)) / tags.length;
+      scores.set(tag, (scores.get(tag) ?? 0) + score);
+    }
+  }
+  return scores;
 }
 
 export function selectTests(pool: TestSummary[], source: string, limit: number, events: Activity[], now: number) {
