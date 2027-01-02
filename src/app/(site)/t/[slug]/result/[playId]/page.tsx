@@ -88,7 +88,7 @@ async function ResultView({ params, searchParams }: Pick<Props, "params" | "sear
             </Link>
           </div>
           <Suspense fallback={<RowListSkeleton count={2} />}>
-            <Recommendations slug={test.slug} layout="cards" />
+            <Recommendations slug={test.slug} categories={test.categories} layout="cards" />
           </Suspense>
         </div>
       </main>

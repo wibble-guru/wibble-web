@@ -76,7 +76,7 @@ async function TestView({ params }: Pick<Props, "params">) {
         <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 md:gap-5">
           <TestInfo test={test} />
           <Suspense fallback={<RowListSkeleton count={3} />}>
-            <Recommendations slug={test.slug} />
+            <Recommendations slug={test.slug} categories={test.categories} />
           </Suspense>
         </div>
       </main>

@@ -49,22 +49,54 @@ export function preferences(events: Activity[], categories: Map<string, string[]
   return scores;
 }
 
-export function selectTests(pool: TestSummary[], source: string, limit: number, events: Activity[], now: number) {
+export function selectTests(pool: TestSummary[], source: string, limit: number, events: Activity[], now: number, signals = empty) {
   const unique = new Map(pool.map(t => [t.slug, t]));
   unique.delete(source);
+  const categories = new Map(pool.map(t => [t.slug, t.categories]));
+  categories.set(source, signals.categories);
+  const taste = preferences(events, categories, now);
+  const peak = Math.max(1, ...taste.values());
   const ranked = Array.from(unique.values(), test => {
     const actions = events.filter(e => e.slug === test.slug);
     const done = actions.findLast(e => e.action === "COMPLETE");
     const seen = actions.findLast(e => e.action === "SEEN");
     const start = actions.findLast(e => e.action === "START");
     const tier = done ? 3 : seen ? 2 : start && now - start.time < day ? 1 : 0;
-    return { test, tier, last: done?.time ?? seen?.time ?? 0, jitter: Math.random() };
+    const related = test.categories.some(c => signals.categories.includes(c));
+    const preference = Math.max(0, ...test.categories.map(c => taste.get(c) ?? 0)) / peak;
+    const weekly = signals.weekly.indexOf(test.slug);
+    const repeats = actions.filter(e => e.action === "SEEN").length;
+    const score = 25 * preference + (related ? 20 : 0) + (weekly < 0 ? 0 : 15 / (weekly + 1))
+      + (test.isNew ? 10 : 0) + (seen ? -Math.min(60, 15 * repeats) : 10);
+    return { test, tier, last: done?.time ?? seen?.time ?? 0, related, preference, score };
   });
-  return ranked.sort((a, b) => a.tier - b.tier || a.last - b.last || a.jitter - b.jitter)
-    .slice(0, limit).map(r => r.test);
+  const picked: TestSummary[] = [];
+  while (picked.length < limit && ranked.length) {
+    // 후보가 한 바퀴 돌면 가장 오래전에 보여준 묶음부터 다시 연다.
+    ranked.sort((a, b) => a.tier - b.tier || a.last - b.last);
+    const first = ranked[0];
+    const available = ranked.filter(r => r.tier === first.tier && (!first.last || r.last <= first.last + 1000));
+    const used = picked.flatMap(t => t.categories.slice(0, 1));
+    const varied = available.filter(r => used.filter(c => c === r.test.categories[0]).length < 2);
+    const choices = varied.length ? varied : available;
+    const value = (r: typeof first) => {
+      if (picked.length === limit - 1) return used.includes(r.test.categories[0]) ? 0 : 40;
+      if (!picked.length) return r.score + (r.related ? 50 : 0);
+      if (picked.length === 1) return r.score + r.preference * 40;
+      return r.score;
+    };
+    const best = Math.max(...choices.map(value));
+    const top = choices.filter(r => value(r) >= best - 15);
+    const weight = (r: typeof first) => 16 + value(r) - best;
+    let roll = Math.random() * top.reduce((sum, r) => sum + weight(r), 0);
+    const chosen = top.find(r => (roll -= weight(r)) <= 0) ?? top[0];
+    picked.push(chosen.test);
+    ranked.splice(ranked.indexOf(chosen), 1);
+  }
+  return picked;
 }
 
-export function choose(pool: TestSummary[], source: string, page: string, limit: number) {
+export function choose(pool: TestSummary[], source: string, page: string, limit: number, signals = empty) {
   const now = Date.now();
   try {
     const stored = JSON.parse(sessionStorage.getItem(key) ?? "[]");
@@ -74,7 +106,7 @@ export function choose(pool: TestSummary[], source: string, page: string, limit:
   const saved = snapshots.find(s => s.page === page);
   const restored = saved?.items.flatMap(slug => pool.filter(t => t.slug === slug && slug !== source));
   if (restored?.length === limit && new Set(restored).size === limit) return restored;
-  const tests = selectTests(pool, source, limit, history(now), now);
+  const tests = selectTests(pool, source, limit, history(now), now, signals);
   snapshots = [...snapshots.filter(s => s.page !== page), { page, items: tests.map(t => t.slug), time: now }].slice(-32);
   try { sessionStorage.setItem(key, JSON.stringify(snapshots)); } catch {}
   return tests;
