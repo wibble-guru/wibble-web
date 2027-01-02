@@ -3,22 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import type { TestSummary } from "@/lib/api/schemas";
 import { optedOut, trackCard } from "@/lib/analytics";
-import { choose, remember } from "@/lib/recommendations";
+import { choose, remember, type Signals } from "@/lib/recommendations";
 import { SlideRail } from "./SlideRail";
 import { RAIL_THUMB_CENTER, RankRow, TestCard } from "./TestBits";
 
-export function RecommendedTests({ pool, source, layout }: {
-  pool: TestSummary[]; source: string; layout: "rows" | "cards";
+export function RecommendedTests({ pool, source, layout, signals }: {
+  signals: Signals; pool: TestSummary[]; source: string; layout: "rows" | "cards";
 }) {
   const limit = layout === "rows" ? 3 : 4;
   const [tests, setTests] = useState<TestSummary[]>([]);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      setTests(optedOut() ? pool.slice(0, limit) : choose(pool, source, location.pathname, limit));
+      setTests(optedOut() ? pool.slice(0, limit) : choose(pool, source, location.pathname, limit, signals));
     });
     return () => cancelAnimationFrame(frame);
-  }, [pool, source, limit]);
+  }, [pool, source, limit, signals]);
 
   useEffect(() => {
     const section = panel.current;
