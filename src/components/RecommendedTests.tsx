@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { TestSummary } from "@/lib/api/schemas";
 import { optedOut, trackCard } from "@/lib/analytics";
-import { choose, remember, type Signals } from "@/lib/recommendations";
+import { choose, remember, selectTests, type Signals } from "@/lib/recommendations";
 import { SlideRail } from "./SlideRail";
 import { RAIL_THUMB_CENTER, RankRow, TestCard } from "./TestBits";
 
@@ -15,10 +15,14 @@ export function RecommendedTests({ pool, source, layout, signals }: {
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      setTests(optedOut() ? pool.slice(0, limit) : choose(pool, source, location.pathname, limit, signals));
+      // 결과는 판별 주소로 복원하고, 상세 화면은 새로 들어올 때마다 다시 고른다.
+      const page = layout === "cards" ? location.pathname : null;
+      setTests(optedOut()
+        ? selectTests(pool, source, limit, [], Date.now(), signals)
+        : choose(pool, source, page, limit, signals));
     });
     return () => cancelAnimationFrame(frame);
-  }, [pool, source, limit, signals]);
+  }, [pool, source, limit, layout, signals]);
 
   useEffect(() => {
     const section = panel.current;

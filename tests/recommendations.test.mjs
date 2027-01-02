@@ -36,3 +36,10 @@ test("연속 플레이 순위는 공개 후보 안에서만 적용하고 완료 
   assert.ok(picked.every(t=>!["a","b","unknown"].includes(t.slug)));
   assert.ok(selectTests(pool,"a",4,[],10,signals).some(t=>t.slug==="b"));
 });
+
+test("같은 상세 화면에 다시 진입하면 직전에 노출한 게임을 교체한다", () => {
+  clearRecommendations();
+  const first = choose(pool,"a",null,3);
+  first.forEach(t=>remember(t.slug,"SEEN"));
+  assert.ok(choose(pool,"a",null,3).every(t=>!first.includes(t)));
+});

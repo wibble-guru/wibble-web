@@ -104,8 +104,9 @@ export function selectTests(pool: TestSummary[], source: string, limit: number, 
   return picked;
 }
 
-export function choose(pool: TestSummary[], source: string, page: string, limit: number, signals = empty) {
+export function choose(pool: TestSummary[], source: string, page: string | null, limit: number, signals = empty) {
   const now = Date.now();
+  if (page === null) return selectTests(pool, source, limit, history(now), now, signals);
   try {
     const stored = JSON.parse(sessionStorage.getItem(key) ?? "[]");
     if (Array.isArray(stored)) snapshots = stored;
@@ -113,7 +114,7 @@ export function choose(pool: TestSummary[], source: string, page: string, limit:
   snapshots = snapshots.filter(s => typeof s?.page === "string" && Array.isArray(s.items) && now - s.time < day);
   const saved = snapshots.find(s => s.page === page);
   const restored = saved?.items.flatMap(slug => pool.filter(t => t.slug === slug && slug !== source));
-  if (restored?.length === limit && new Set(restored).size === limit) return restored;
+  if (restored && restored.length === Math.min(pool.length, limit) && new Set(restored).size === restored.length) return restored;
   const tests = selectTests(pool, source, limit, history(now), now, signals);
   snapshots = [...snapshots.filter(s => s.page !== page), { page, items: tests.map(t => t.slug), time: now }].slice(-32);
   try { sessionStorage.setItem(key, JSON.stringify(snapshots)); } catch {}
