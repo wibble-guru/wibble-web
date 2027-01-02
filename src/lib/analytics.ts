@@ -51,6 +51,7 @@ export function optedOut() {
 
 export function setOptOut(value: boolean) {
   if (value) { discardSteps(); clearRecommendations(); }
+  pendingCard = undefined;
   disabled = value;
   memory = undefined;
   active.clear();
@@ -101,9 +102,25 @@ function uuidParam(key: string) {
   return value && uuid.test(value) ? value : undefined;
 }
 
+type Card = {
+  cardId: string; source: string; target: string; slot: number; placement: "DETAIL" | "RESULT";
+};
+let pendingCard: { card: Card; time: number } | undefined;
+
+export function trackCard(card: Card, clicked: boolean, sameTab = true) {
+  if (optedOut()) return;
+  if (clicked && sameTab) pendingCard = { card, time: Date.now() };
+  void post("/api/analytics/recommendations", { ...card, clicked, visitorId: identity().visitorId });
+}
+
 export function recordVisit(page: "SITE" | "DETAIL" | "RESULT", entryId: string, slug?: string) {
   if (optedOut()) return;
   const { visitorId, sessionId, newSession } = identity();
+  const pending = pendingCard;
+  pendingCard = undefined;
+  if (pending && page === "DETAIL" && pending.card.target === slug && Date.now() - pending.time < 60_000) {
+    void post("/api/analytics/recommendations", { ...pending.card, clicked: true, visitorId, entryId });
+  }
   // 같은 문서에서 페이지를 이동하거나 오래 쉬었다가 돌아오면 이전 외부 출처를 다시 쓰지 않는다.
   let referrerSource: ReferrerSource | undefined;
   if (newSession) {
