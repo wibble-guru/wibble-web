@@ -35,6 +35,14 @@ export const growthSchema = dashboardSchema.extend({
   trafficSources: z.array(z.object({
     source: z.string(), visitors: n.nullish(), playingVisitors: n.nullish(), sessions: n, started: n, finished: n, shared: n,
   })).default([]),
+  recommendations: z.object({
+    cards: z.array(z.object({
+      source: slug, target: slug, placement: z.enum(["RESULT", "DETAIL"]),
+      impressions: n, clicks: n, starts: n, finishes: n, repeats: n,
+    })),
+    paths: z.array(z.object({ source: slug, target: slug.nullable(), plays: n, sessions: n })),
+    players: z.object({ plays: n, players: n }),
+  }).nullish(),
   paths: z.array(z.object({ source: slug, destination: slug, sessions: n })),
   retention: z.object({ eligibleD1: n, returnedD1: n, eligibleD7: n, returnedD7: n }).nullable(),
 });
