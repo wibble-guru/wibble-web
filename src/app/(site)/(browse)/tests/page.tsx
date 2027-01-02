@@ -72,10 +72,10 @@ async function TestsBody({ searchParams }: Pick<Props, "searchParams">) {
       )}
       {known && <CatalogPager href={testsPath(sort, category)} page={page} hasNext={hasNext} />}
       {!category && !page && sort === DEFAULT_TEST_SORT && (
-        <section className="mt-8 flex flex-col gap-4">
-          <h2 className="text-title-3 md:text-title-2">주제별 테스트</h2>
+        <details className="mt-8">
+          <summary className="cursor-pointer py-2 text-label-s text-ink-2">주제별 테스트</summary>
           <TopicLinks />
-        </section>
+        </details>
       )}
     </>
   );

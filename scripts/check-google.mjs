@@ -17,7 +17,7 @@ const robots = await read("/robots.txt");
 assert.ok(robots.includes("Sitemap: " + site + "/sitemap.xml"));
 const sitemap = await read("/sitemap.xml");
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url.replaceAll("&amp;", "&"));
-assert.ok(urls.includes(site + "/") && urls.includes(site + "/topics/personality"));
+assert.ok(urls.includes(site + "/guide") && urls.includes(site + "/") && urls.includes(site + "/topics/personality"));
 assert.equal(urls.length, new Set(urls).size, "사이트맵 중복 URL");
 
 function checkHome(head, html, data) {
@@ -28,6 +28,11 @@ function checkHome(head, html, data) {
   assert.equal(website.name, "Wibble");
   assert.equal(website.alternateName, "위블");
   assert.ok(data.some((node) => node["@id"] === website.publisher["@id"] && node["@type"] === "Organization"));
+  assert.ok(html.includes('href="/guide"'));
+  assert.doesNotMatch(html.split("<main")[1].split("</main>")[0], /주제별 테스트|위블 이용 안내|성격·연애 테스트 보기/);
+}
+
+function checkGuide(html, data) {
   const faq = data.find((node) => node["@type"] === "FAQPage");
   assert.ok(faq.mainEntity.length > 0);
   for (const item of faq.mainEntity) {
@@ -40,7 +45,7 @@ const errors = [];
 for (const url of urls) {
   assert.equal(new URL(url).origin, site);
   const path = url.slice(site.length);
-  assert.match(path, /^\/(?:tests(?:\?page=\d+)?|topics\/[a-z0-9_-]+|t\/[a-z0-9_-]+(?:\/types(?:\/[a-z0-9-]+)?)?)?$/i);
+  assert.match(path, /^\/(?:guide|tests(?:\?page=\d+)?|topics\/[a-z0-9_-]+|t\/[a-z0-9_-]+(?:\/types(?:\/[a-z0-9-]+)?)?)?$/i);
   try {
     const html = await read(path);
     const head = html.split("</head>")[0];
@@ -54,6 +59,7 @@ for (const url of urls) {
       const node = JSON.parse(json);
       return node["@graph"] ?? [node];
     });
+    if (path === "/guide") checkGuide(html, data);
     if (path === "/") checkHome(head, html, data);
     if (path.startsWith("/topics/") || path.startsWith("/t/")) {
       const trail = data.find((node) => node["@type"] === "BreadcrumbList");
