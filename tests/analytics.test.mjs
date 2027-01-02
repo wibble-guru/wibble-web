@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { classifyReferrer, nextIdentity, optedOut, recordVisit, reportEvent, reportShare, rememberResult, sharedUrl, setOptOut } from "../src/lib/analytics.ts";
+import { trackCard, classifyReferrer, nextIdentity, optedOut, recordVisit, reportEvent, reportShare, rememberResult, sharedUrl, setOptOut } from "../src/lib/analytics.ts";
 import { gameEvents } from "../src/lib/game-events.ts";
 
 test("이전 사이트의 호스트 경계와 세부 서비스만 구분한다", () => {
@@ -120,4 +120,25 @@ test("결과 페이지에서 이어진 공유에 원래 판을 연결하고 추�
   assert.equal(sharedUrl(url, ref), url);
   assert.deepEqual([...store.values()], ["1"]);
   setOptOut(false);
+});
+
+test("추천 클릭 직후의 같은 탭 대상 방문만 한 번 연결한다", t => {
+  const sent = [];
+  const orig = globalThis.fetch;
+  const location = { search:"", pathname:"/t/b" };
+  Object.assign(globalThis, { window: {location, matchMedia:()=>({matches:true})}, location,
+    fetch: async (url,{body}) => { if(url.endsWith("recommendations")) sent.push(JSON.parse(body)); return {status:204}; } });
+  t.after(() => { globalThis.fetch=orig; delete globalThis.window; delete globalThis.location; setOptOut(false); });
+  const card = {cardId:crypto.randomUUID(),source:"a",target:"b",slot:1,placement:"RESULT"};
+  trackCard(card,false);
+  trackCard(card,true);
+  const entry = crypto.randomUUID();
+  recordVisit("DETAIL",entry,"b");
+  recordVisit("DETAIL",crypto.randomUUID(),"b");
+  trackCard(card,true,false);
+  recordVisit("DETAIL",crypto.randomUUID(),"b");
+  setOptOut(true);
+  trackCard(card,true);
+  assert.deepEqual(sent.map(c=>c.entryId),[undefined,undefined,entry,undefined]);
+  assert.ok(sent.every(c=>c.cardId===card.cardId));
 });
