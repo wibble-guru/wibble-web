@@ -1,3 +1,7 @@
+import { typesFor, typesPath } from "@/lib/result-types";
+import Link from "next/link";
+import { guides } from "@/lib/game-guides";
+import { topics, topicPath } from "@/lib/topics";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { getHomeRanking, getRecommendations, nextGames } from "@/lib/api/queries";
 import type { TestDetail } from "@/lib/api/schemas";
@@ -20,6 +24,9 @@ export function shareImageFor(test: TestDetail, override?: string | null) {
 
 /** 테스트 소개 + 공유 */
 export function TestInfo({ test }: { test: TestDetail }) {
+  const profiles = typesFor(test.slug);
+  const guide = guides.get(test.slug);
+  const related = topics.filter((topic) => topic.games.includes(test.slug));
   const horror = isHorror(test);
   const share = sharePreviewFor(test.slug) ?? test;
   return (
@@ -38,6 +45,24 @@ export function TestInfo({ test }: { test: TestDetail }) {
         </p>
       )}
       {horror && <WarningChips warnings={test.warnings} />}
+      {guide && (
+        <div className="flex flex-col gap-2 break-keep">
+          <h2 className="text-subtitle">어떻게 플레이하나요?</h2>
+          <p className="text-body text-ink-2">{guide}</p>
+        </div>
+      )}
+      {profiles && (
+        <Link className="text-label font-bold text-primary hover:underline" href={typesPath(test.slug)}>
+          결과 유형 {profiles.length}가지 미리 보기 →
+        </Link>
+      )}
+      {related.length > 0 && (
+        <nav aria-label="관련 주제" className="flex flex-wrap gap-2">
+          {related.map((topic) => (
+            <Link key={topic.slug} href={topicPath(topic.slug)} className="rounded-full bg-brand-50 px-3 py-2 text-label text-primary hover:underline">{topic.title}</Link>
+          ))}
+        </nav>
+      )}
       <hr className="my-1 border-line" />
       <p className="text-label font-bold text-ink-2">친구에게 공유하기</p>
       <ShareButtons slug={test.slug}

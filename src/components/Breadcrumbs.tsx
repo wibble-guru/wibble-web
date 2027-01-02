@@ -2,8 +2,10 @@ import Link from "next/link";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { JsonLd } from "./JsonLd";
 
-export function Breadcrumbs({ name, path }: { name: string; path: string }) {
-  const trail = [{ name: SITE_NAME, path: "/" }, { name: "전체 테스트", path: "/tests" }, { name, path }];
+type Step = { name: string; path: string };
+
+export function Breadcrumbs({ name, path, parents = [] }: Step & { parents?: Step[] }) {
+  const trail = [{ name: SITE_NAME, path: "/" }, { name: "전체 테스트", path: "/tests" }, ...parents, { name, path }];
   return (
     <nav aria-label="현재 위치">
       <JsonLd data={{
