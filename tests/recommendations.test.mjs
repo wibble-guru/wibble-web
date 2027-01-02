@@ -28,3 +28,11 @@ test("첫 추천은 관련 항목이고 마지막에는 다른 분야를 탐색�
   assert.equal(picked[0].categories[0],"love");
   assert.ok(picked.some(t=>t.slug==="f"));
 });
+
+test("연속 플레이 순위는 공개 후보 안에서만 적용하고 완료 제외를 우선한다", () => {
+  const signals = {categories:[],weekly:[],next:["b","unknown","a"]};
+  const actions = [{slug:"b",action:"COMPLETE",time:1}];
+  const picked = selectTests(pool,"a",4,actions,10,signals);
+  assert.ok(picked.every(t=>!["a","b","unknown"].includes(t.slug)));
+  assert.ok(selectTests(pool,"a",4,[],10,signals).some(t=>t.slug==="b"));
+});
