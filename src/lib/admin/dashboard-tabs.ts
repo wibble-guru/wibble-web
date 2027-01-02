@@ -2,6 +2,7 @@ export const dashboardTabs = [
   ["overview", "전체 현황"],
   ["content", "콘텐츠 분석"],
   ["audience", "사용자 분석"],
+  ["recommendations", "추천 성과"],
   ["instagram", "인스타그램"],
   ["youtube", "유튜브"],
 ] as const;
@@ -13,6 +14,7 @@ export function currentTab(path: string, params: Pick<URLSearchParams, "get">): 
   if (path === dashboardPath + "/instagram") return "instagram";
   if (path === dashboardPath + "/youtube") return "youtube";
   if (params.get("game") || params.get("tab") === "content") return "content";
+  if (params.get("tab") === "recommendations") return "recommendations";
   return params.get("tab") === "audience" ? "audience" : "overview";
 }
 

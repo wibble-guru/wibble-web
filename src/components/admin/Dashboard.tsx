@@ -10,6 +10,8 @@ import type { GrowthData } from "@/lib/admin/growth-schema";
 import { cx } from "@/lib/format";
 import { Overview } from "./growth/Overview";
 import { Content } from "./growth/Content";
+import { RecommendationReport } from "./growth/RecommendationReport";
+import { recommendationCsv } from "@/lib/admin/dashboard";
 import { Audience } from "./growth/Audience";
 import { useGameTable } from "./growth/GameTable";
 import { control, downloadCsv, note, Segments } from "./growth/Shared";
@@ -62,11 +64,13 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
   const content = useGameTable(rows);
   const game = rows.find(row => row.slug === slug);
   const exported = tab === "overview" ? overview.sorted : game ? [game] : content.sorted;
+  const recommendations = tab === "recommendations";
   const audience = tab === "audience";
   const first = kst(data.openedAt).slice(0,10);
   const updated = kst(data.measuredAt);
 
   function download() {
+    if (recommendations) return downloadCsv(recommendationCsv(data), "recommendations-" + data.from + "-" + data.to);
     const name = audience ? "visitors" : game?.slug ?? "games";
     downloadCsv(audience ? visitorCsv(data) : growthCsv(exported, data), name + "-" + data.from + "-" + data.to);
   }
@@ -125,8 +129,8 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
           selected={range} change={key => update(key)} />
         <DateRangePicker custom={range === "custom"} first={first} today={data.today} from={data.from} to={data.to}
           apply={period => update("custom", period)} />
-        <button type="button" className={control} onClick={download} disabled={audience ? !data.audience : !exported.length}
-          title={audience ? "일별 방문자 다운로드" : "현재 게임 지표 다운로드"}>
+        <button type="button" className={control} onClick={download} disabled={recommendations ? !data.recommendations?.cards.length : audience ? !data.audience : !exported.length}
+          title={recommendations ? "추천 경로별 다운로드" : audience ? "일별 방문자 다운로드" : "현재 게임 지표 다운로드"}>
           <Download size={16} /> CSV</button>
       </fieldset>
     </div>
@@ -149,6 +153,7 @@ export function Dashboard({ data: initial, initialRange, initialComparison, inva
     <div aria-busy={pending} className="flex min-w-0 flex-col gap-4">
       {tab === "overview" && <Overview table={overview} data={data} rows={rows} open={open} />}
       {tab === "content" && <Content table={content} data={data} rows={rows} slug={slug} open={open} />}
+      {recommendations && <RecommendationReport data={data} />}
       {tab === "audience" && <Audience data={data} rows={rows} open={open} />}
     </div>
     <footer className={cx(note,"flex flex-wrap justify-between gap-2 pb-3")}>
