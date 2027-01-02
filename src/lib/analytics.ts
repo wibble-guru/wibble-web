@@ -1,3 +1,4 @@
+import { clearRecommendations, remember } from "./recommendations.ts";
 import type { Detail, EventKind } from "./game-events";
 
 type Identity = { visitorId: string; sessionId: string; created: number; last: number };
@@ -49,7 +50,7 @@ export function optedOut() {
 }
 
 export function setOptOut(value: boolean) {
-  if (value) discardSteps();
+  if (value) { discardSteps(); clearRecommendations(); }
   disabled = value;
   memory = undefined;
   active.clear();
@@ -145,11 +146,13 @@ export function flushSteps() {
 
 export function reportEvent(slug: string, kind: EventKind, eventId: string, detail: Detail, entryId?: string) {
   if (optedOut()) return;
+  if (kind === "START" || kind === "COMPLETE") remember(slug, kind);
   if (entryId && (kind === "START" || kind === "READY")) active.set(slug, { entryId });
   if (entryId && kind === "COMPLETE") active.set(slug, { entryId, playId: eventId });
   if (kind !== "READY") identity();
   const event = { kind, eventId, entryId, ...detail };
   if (pending && (pending.slug !== slug || pending.play !== eventId || pending.entry !== entryId)) flushSteps();
+  if (kind === "START" || kind === "COMPLETE") remember(slug, kind);
   if (entryId && (kind === "STEP" || kind === "ANSWER")) {
     pending ??= { slug, play: eventId, entry: entryId, items: [], timer: setTimeout(flushSteps, 2000) };
     pending.items.push(event);

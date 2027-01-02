@@ -7,8 +7,8 @@ import { absoluteUrl, testPath } from "@/lib/site";
 import { isArtworkPath } from "@/lib/test-artwork";
 import { PlayIcon } from "./icons";
 import { ShareButtons } from "./ShareButtons";
-import { SlideRail } from "./SlideRail";
-import { HorrorBadge, RAIL_THUMB_CENTER, RankRow, TestCard, TestThumb, WarningChips, isHorror } from "./TestBits";
+import { RecommendedTests } from "./RecommendedTests";
+import { HorrorBadge, TestThumb, WarningChips, isHorror } from "./TestBits";
 
 export function shareImageFor(test: TestDetail, override?: string | null) {
   const preview = sharePreviewFor(test.slug);
@@ -53,25 +53,7 @@ export function TestInfo({ test }: { test: TestDetail }) {
 
 /** "이런 테스트는 어때요?" — 행 목록(테스트 화면) 또는 카드 그리드(결과 화면) */
 export async function Recommendations({ slug, layout = "rows" }: { slug: string; layout?: "rows" | "cards" }) {
-  const tests = await getRecommendations(slug, 4);
+  const tests = await getRecommendations(slug, 100);
   if (!tests.length) return null;
-  return (
-    <section className="flex flex-col gap-4 rounded-xl bg-surface p-6">
-      <h2 className="text-title-3">이런 테스트는 어때요?</h2>
-      {layout === "rows" ? (
-        <ul className="flex flex-col gap-1.5">
-          {tests.slice(0, 3).map((t) => <li key={t.slug}><RankRow test={t} tone="bg" /></li>)}
-        </ul>
-      ) : (
-        <SlideRail label="추천 테스트" arrowTop={RAIL_THUMB_CENTER}
-          listClassName="scrollbar-none -mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 md:mx-0 md:grid md:grid-cols-4 md:gap-4 md:overflow-visible md:px-0">
-          {tests.map((t) => (
-            <li key={t.slug} className="w-[136px] shrink-0 snap-start md:w-auto">
-              <TestCard test={t} emojiSize={48} sizes="(min-width: 768px) 140px, 136px" />
-            </li>
-          ))}
-        </SlideRail>
-      )}
-    </section>
-  );
+  return <RecommendedTests key={slug + layout} pool={tests} source={slug} layout={layout} />;
 }
